@@ -412,7 +412,8 @@
             .close-btn { border-color: ButtonText; }
         }
             #lobby-screen {
-            background: #18212f url("./lobby-library.png") center 52% / cover no-repeat;
+            background: #18212f;
+            overflow: hidden;
             isolation: isolate;
         }
         #lobby-screen::before {
@@ -435,6 +436,34 @@
         #lobby-screen .nav-bar .action-text-btn:hover { color: var(--gold-accent); }
         #lobby-screen .content-area { padding-top: 76px; }
         #lobby-screen .ornate-box { flex-shrink: 0; margin-block: auto; }
+            .lobby-backdrop {
+            position: absolute; top: 50%; left: 50%; z-index: -2;
+            width: max(100vw, 100vh); width: max(100vw, 100dvh);
+            aspect-ratio: 1; transform: translate(-50%, -50%);
+            background: radial-gradient(ellipse at 35% 30%, #72868d, #223049 72%);
+            background-image: url("./lobby-worlds.png"), radial-gradient(ellipse at 35% 30%, #72868d, #223049 72%);
+            background-size: 300% 200%, cover;
+            background-position: var(--scene-x, 0%) var(--scene-y, 0%), center;
+            background-repeat: no-repeat;
+            pointer-events: none;
+        }
+        .lobby-world-controls {
+            display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
+            gap: 8px 12px; margin-bottom: 6px; text-align: left;
+        }
+        .lobby-world-controls label { margin-bottom: 3px; }
+        .lobby-world-controls select { padding: 8px; }
+        #lobby-world-preview { grid-column: 1 / -1; }
+        #lobby-screen .subtitle { margin-bottom: 22px; }
+            .ornate-box {
+            --corner-leaf-width: clamp(38px, 8vw, 64px);
+            --corner-leaf-clearance: calc(var(--corner-leaf-width) * .813 + 6px);
+            padding-block: max(32px, var(--corner-leaf-clearance));
+        }
+        .ornate-box::before, .ornate-box::after { width: var(--corner-leaf-width); }
+        .ornate-box::before { top: 2px; left: 2px; }
+        .ornate-box::after { bottom: 2px; right: 2px; }
+        #load-modal .modal-content { padding-block: var(--corner-leaf-clearance); }
     </style>
 </head>
 <body>
@@ -457,6 +486,7 @@
 
     <!-- 1. 起始大廳 -->
     <div id="lobby-screen" class="screen">
+        <div id="lobby-backdrop" class="lobby-backdrop" aria-hidden="true"></div>
         <div class="nav-bar" style="position: absolute; top:0; background: transparent; border:none; box-shadow:none;">
             <div class="nav-left">
                 <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn" data-theme-toggle>☀️ 淺色模式</button>
@@ -469,6 +499,15 @@
             <div class="ornate-box">
                 <h1>迴聲共鳴</h1>
                 <div class="subtitle">ABO Cinematic Engine</div>
+                <div class="lobby-world-controls">
+                    <div><label for="lobby-era">時代背景</label>
+                        <select id="lobby-era"><option>古代</option><option>現代</option><option>未來科技</option><option selected>隨機生成</option></select>
+                    </div>
+                    <div><label for="lobby-setting">世界設定</label>
+                        <select id="lobby-setting"><option>東方</option><option>西方</option><option selected>隨機生成</option></select>
+                    </div>
+                    <p id="lobby-world-preview" class="api-hint" role="status"></p>
+                </div>
                 <button class="btn" onclick="checkApiAndProceed('new')">創立世界 (New Game)</button>
                 <button class="btn btn-outline" onclick="openLoadModal()">讀取存檔 (Load Game)</button>
                 <button class="btn btn-outline" style="border-color: var(--border-color);" onclick="openApiModal()">神經網路設定 (API KEY)</button>
@@ -719,6 +758,26 @@ function changeVolume(val) {
 }
     
 // 音樂由大廳與遊戲畫面的按鈕手動開啟。
+const lobbyEras = ['古代', '現代', '未來科技'];
+const lobbySettings = ['東方', '西方'];
+const lobbyWorld = {};
+
+function updateLobbyWorld(axis, value, reroll = true) {
+    const options = axis === 'era' ? lobbyEras : lobbySettings;
+    const choice = options.includes(value) ? value : '隨機生成';
+    $('lobby-' + axis).value = choice;
+    $('c-' + axis).value = choice;
+    if (choice !== '隨機生成') lobbyWorld[axis] = choice;
+    else if (reroll || !lobbyWorld[axis]) {
+        lobbyWorld[axis] = options[Math.floor(Math.random() * options.length)];
+    }
+    const backdrop = $('lobby-backdrop');
+    backdrop.style.setProperty('--scene-x', lobbyEras.indexOf(lobbyWorld.era) * 50 + '%');
+    backdrop.style.setProperty('--scene-y', lobbySettings.indexOf(lobbyWorld.setting) * 100 + '%');
+    $('lobby-world-preview').textContent = lobbyWorld.era && lobbyWorld.setting
+        ? '目前世界：' + lobbyWorld.era + ' · ' + lobbyWorld.setting : '';
+}
+
 function enterLobby() { 
     switchScreen('lobby-screen'); 
 }
@@ -1025,8 +1084,9 @@ function checkApiAndProceed(action) {
 function initializeGame() {
     if (activeRequest) return;
     const value = id => $(id).value.trim();
-    const era = value('c-era');
-    const setting = value('c-setting');
+    updateLobbyWorld('era', value('c-era'), false);
+    updateLobbyWorld('setting', value('c-setting'), false);
+    const { era, setting } = lobbyWorld;
     const name = value('c-name');
     const age = value('c-age');
     const gender = value('c-gender1');
@@ -1477,6 +1537,12 @@ async function compressMemory() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    for (const axis of ['era', 'setting']) {
+        for (const prefix of ['c-', 'lobby-']) {
+            $(prefix + axis).addEventListener('change', event => updateLobbyWorld(axis, event.target.value));
+        }
+        updateLobbyWorld(axis, $('lobby-' + axis).value);
+    }
     try {
         if (localStorage.getItem('aboTheme') === 'light') toggleTheme();
     } catch { /* 使用預設主題 */ }
