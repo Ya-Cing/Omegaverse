@@ -43,7 +43,7 @@
             letter-spacing: 0.05em;
             display: flex;
             justify-content: center;
-            height: 100vh; 
+            height: 100vh; height: 100dvh;
             overflow: hidden;
             background-image: var(--bg-pattern);
             background-size: 30px 30px;
@@ -52,7 +52,7 @@
 
         /* 滿版容器 */
         #app {
-            width: 100vw; height: 100vh;
+            width: 100vw; height: 100vh; height: 100dvh;
             position: relative; display: flex;
             flex-direction: column; overflow: hidden;
         }
@@ -84,8 +84,16 @@
             0% { opacity: 0.2; transform: scale(0.8); box-shadow: 0 0 2px rgba(255,255,255,0.1); }
             100% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 8px rgba(255,255,255,0.8); }
         }
-        .intro-text { color: var(--gold-accent); font-size: 20px; letter-spacing: 0.5em; z-index: 2; animation: pulseText 2s infinite alternate; text-shadow: 0 0 10px #000;}
-        @keyframes pulseText { 0% { opacity: 0.4; } 100% { opacity: 1; text-shadow: 0 0 15px var(--gold-accent); } }
+        .intro-text {
+            position: relative; z-index: 2; cursor: pointer;
+            padding: 14px 40px; border: 1px solid #e5c990; border-radius: 6px;
+            background: #26202a; color: #ffe5ae; font: 600 20px/1.5 var(--font-main);
+            letter-spacing: .15em;
+        }
+        .intro-text:hover, .intro-text:focus-visible { background: #403344; }
+        #intro-screen.active { animation: none; }
+        #galaxy-container { pointer-events: none; }
+
         
 /* ================= 裝飾花紋框 ================= */
 .ornate-box {
@@ -105,6 +113,7 @@
 }
 
 .ornate-box::before, .ornate-box::after {
+    pointer-events: none;
     content: ''; 
     position: absolute; 
     /* 這裡移除了原本固定的寬高，改交由下方動畫的 100% 狀態來決定 */
@@ -196,18 +205,6 @@
         }
         .action-text-btn:hover { color: var(--gold-accent); }
         
-        /* 【新增】記憶打包提醒按鈕的發光動畫 */
-        @keyframes reminderPulse {
-            0% { color: var(--gold-accent); text-shadow: 0 0 5px var(--gold-accent); transform: scale(1); }
-            100% { color: #fff; text-shadow: 0 0 15px var(--gold-accent), 0 0 20px var(--accent-color); transform: scale(1.05); }
-        }
-        .btn-reminder {
-            animation: reminderPulse 1s infinite alternate !important;
-            font-weight: 600;
-            border: 1px solid var(--gold-accent) !important;
-            padding: 4px 10px;
-            border-radius: 4px;
-        }
         .nav-tab-btn {
             background: none; border: 1px solid var(--text-secondary); color: var(--text-secondary);
             padding: 6px 15px; border-radius: 4px; font-family: var(--font-main); font-size: 14px; cursor: pointer; transition: all 0.3s;
@@ -256,116 +253,102 @@
         .save-item-info strong { color: var(--gold-accent); font-size: 18px; letter-spacing: 1px; }
         .save-item-info small { color: var(--text-secondary); font-size: 14px; display: block; margin-top: 5px; }
 
-        /* ================= 遊戲主畫面 (正文) ================= */
-        #game-view { display: flex; flex-direction: column; height: 100%; position: relative; }
-        #story-container { flex: 1; overflow-y: auto; padding: 40px 20px 250px 20px; scroll-behavior: smooth; }
-        .story-paragraph { 
-            margin-bottom: 2em; opacity: 0; transform: translateY(10px); animation: slideUp 0.8s forwards; 
-            text-align: justify; font-size: 18px; 
+        #game-view, #status-view {
+            flex: 1; min-height: 0;
         }
-        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
-
-        /* ================= 滿版可折疊選項面板與右下角縮圖 ================= */
-        /* 右下角懸浮縮圖 (預設隱藏，帶有彈跳放大動畫) */
-        #fab-toggle-deck {
-            position: absolute; 
-            bottom: 100px; 
-            right: 30px; 
-            width: 70px; height: 70px; 
-            border-radius: 50%; background: var(--surface-color); border: 2px solid var(--gold-accent);
-            color: var(--gold-accent); box-shadow: 0 5px 20px rgba(0,0,0,0.6);
-            z-index: 60; cursor: pointer; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; 
-            font-family: var(--font-main); 
-            font-weight: 600; 
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            font-size: 12px; 
-            letter-spacing: 0.1em; transform: scale(0); 
+        #game-view { display: flex; flex-direction: column; position: relative; }
+        #story-container, #status-view {
+            overflow-y: auto; overscroll-behavior: contain; padding: 32px 24px;
         }
-        #fab-toggle-deck:hover {
-            transform: scale(1.08) !important; background: var(--bg-color);
-            box-shadow: 0 8px 25px rgba(194, 163, 112, 0.4);
+        #story-container { flex: 1; min-height: 0; }
+        .story-turn { margin: 0 0 36px; scroll-margin-top: 24px; }
+        .story-turn + .story-turn { border-top: 1px solid var(--border-color); padding-top: 24px; }
+        .turn-title { color: var(--gold-accent); font: 600 14px var(--font-main); margin: 0 0 16px; }
+        .story-paragraph { margin-bottom: 1.2em; font-size: clamp(16px, 2vw, 19px); overflow-wrap: anywhere; }
+        .player-action {
+            margin: 0 0 20px; padding: 8px 14px; border-left: 2px solid var(--gold-accent);
+            color: var(--text-secondary); background: var(--surface-color); white-space: pre-wrap; overflow-wrap: anywhere;
         }
-
-        /* 主面板動畫，使用往下平移隱藏 */
         #action-deck {
-            position: absolute; bottom: 0; left: 0; width: 100%; background: var(--surface-color);
-            display: flex; flex-direction: column;
-            box-shadow: 0 -5px 30px rgba(0,0,0,0.6); z-index: 50; 
-            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease;
+            flex: 0 0 auto; max-height: 44%; overflow-y: auto; background: var(--surface-color);
+            border-top: 1px solid var(--border-color);
+            padding-bottom: env(safe-area-inset-bottom);
         }
-        /* 當添加 shrunk 類別時，面板往下滑出視窗並透明化 */
-        #action-deck.shrunk {
-            transform: translateY(100%);
-            opacity: 0;
-            pointer-events: none;
-        }
-
         .action-deck-header {
-            padding: 12px 25px; display: flex; justify-content: space-between; align-items: center;
-            background: var(--deck-header-bg); border-top: 1px solid var(--border-color);
+            position: sticky; top: 0; z-index: 1; background: var(--deck-header-bg);
+            padding: 8px 24px; display: flex; align-items: center; justify-content: space-between;
         }
-        .action-deck-title { color: var(--gold-accent); font-size: 15px; font-weight: 600; letter-spacing: 0.1em; }
-        
-        .close-deck-btn {
-            background: transparent; border: 1px solid var(--text-secondary); color: var(--text-secondary);
-            padding: 4px 12px; border-radius: 20px; font-family: var(--font-main); font-size: 13px; cursor: pointer; transition: all 0.3s;
-        }
-        .close-deck-btn:hover { border-color: var(--gold-accent); color: var(--gold-accent); }
-        
-        .action-deck-content { padding: 25px 20px; display: flex; flex-direction: column; gap: 15px; }
+        .action-deck-title { color: var(--gold-accent); font-size: 15px; font-weight: 600; }
+        .action-deck-content { padding: 12px 24px 16px; }
+        #options-container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .choice-btn {
             background: var(--bg-color); border: 1px solid var(--border-color); color: var(--text-primary);
-            padding: 16px 20px; text-align: left; border-radius: 4px; cursor: pointer; font-family: var(--font-main); transition: all 0.3s; font-size: 16px; line-height: 1.6;
+            padding: 9px 12px; text-align: left; border-radius: 4px; cursor: pointer;
+            font: 16px/1.5 var(--font-main); overflow-wrap: anywhere;
         }
-        .choice-btn:hover { border-color: var(--gold-accent); padding-left: 25px; box-shadow: 0 0 10px rgba(194, 163, 112, 0.2);} 
-        #custom-action-container { display: flex; gap: 15px; margin-top: 10px; }
-        #custom-action-input { flex: 1; font-size: 16px; padding: 15px; }
-        #custom-action-btn { width: 120px; background: var(--accent-color); color: #fff; margin-top:0;}
-
-        /* ================= 狀態欄頁面 ================= */
-        #status-view {
-            display: none; flex-direction: column; height: 100%; background: transparent;
-            padding: 40px 20px 100px 20px; overflow-y: auto; position: absolute; top: 70px; left: 0; right: 0; bottom: 0; z-index: 15;
-        }
+        .choice-btn:hover { border-color: var(--gold-accent); }
+        #custom-action-container { display: flex; gap: 8px; margin-top: 10px; }
+        #custom-action-input { min-width: 0; padding: 9px 12px; }
+        #custom-action-btn { width: auto; padding: 8px 16px; margin: 0; flex-shrink: 0; }
+        #fab-toggle-deck { align-self: flex-end; margin: 0 18px 12px; width: auto; padding: 6px 12px; }
         .status-card {
-            background: var(--surface-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color);
-            padding: 30px; font-size: 16px; color: var(--text-secondary); border-radius: 4px; margin-bottom: 25px; line-height: 2.0;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: fadeIn 0.5s ease;
+            background: var(--surface-color); border: 1px solid var(--border-color);
+            border-left: 3px solid var(--accent-color); border-radius: 4px;
+            padding: 14px 20px; margin-bottom: 16px; overflow-wrap: anywhere;
         }
-        .status-card h3 { color: var(--text-primary); margin-bottom: 20px; font-weight: 400; letter-spacing: 0.1em; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;}
-        .status-item { margin-bottom: 12px; display: flex; flex-direction: column;}
-        .status-item span.label { color: var(--gold-accent); font-size: 13px; margin-bottom: 2px; }
-        .status-heart { color: var(--accent-color); font-style: italic; margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border-color); font-size: 18px;}
+        .status-card summary { cursor: pointer; color: var(--gold-accent); }
+        .status-item { display: grid; grid-template-columns: minmax(5em, 8em) 1fr; gap: 10px; }
+        .status-item .label { color: var(--text-secondary); }
+        .status-heart { color: var(--gold-accent); }
+        #game-feedback:not([hidden]) {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+            padding: 8px 24px; background: var(--deck-header-bg); border-bottom: 1px solid var(--border-color);
+        }
+        #game-feedback-text { font-size: 15px; overflow-wrap: anywhere; }
+        #game-feedback .nav-tab-btn { padding: 3px 10px; }
+        #status-view[hidden], #game-view[hidden], #action-deck[hidden] { display: none; }
+        :focus-visible { outline: 2px solid var(--gold-accent); outline-offset: 2px; }
+        button:disabled { opacity: .5; cursor: not-allowed; }
+        .api-hint { color: var(--text-secondary); font-size: 14px; }
+        .api-remember { display: flex; align-items: center; gap: 8px; }
+        .api-remember input { width: auto; }
+        .modal-content { max-height: 90%; overflow: auto; }
+        .save-item { gap: 8px; overflow-wrap: anywhere; }
+        .save-item-actions { display: flex; flex-shrink: 0; gap: 8px; }
 
-        /* ================= 演算中彈窗 ================= */
-        #loading-modal {
-            display: none; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.7);
-            z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+        @media (max-width: 700px) {
+            .nav-bar { padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+            .nav-left, .nav-right, #game-screen .nav-right { gap: 8px !important; }
+            .nav-center { order: 1; width: 100%; justify-content: center; gap: 8px; }
+            .action-text-btn { font-size: 13px; }
+            #game-screen #bgm-volume { width: 46px !important; padding: 0; }
+            #story-container, #status-view { padding: 18px 14px; }
+            #action-deck { max-height: 50%; }
+            .action-deck-header, .action-deck-content, #game-feedback:not([hidden]) { padding-inline: 12px; }
+            #options-container { grid-template-columns: 1fr; }
+            .ornate-box { padding: 38px 18px 22px; }
+            .intro-text { font-size: 17px; letter-spacing: .2em; }
         }
-        .loading-box {
-            background: var(--surface-color); border: 1px solid var(--accent-color);
-            padding: 40px 60px; border-radius: 8px; box-shadow: 0 0 30px rgba(138, 3, 3, 0.4);
-            text-align: center; animation: pulseBg 1.5s infinite alternate;
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+            .star { opacity: .6; animation: none !important; }
         }
-        .loading-text { color: var(--gold-accent); font-size: 18px; letter-spacing: 0.2em; font-family: var(--font-main); }
-        @keyframes pulseBg { 0% { box-shadow: 0 0 15px rgba(138, 3, 3, 0.2); } 100% { box-shadow: 0 0 35px rgba(138, 3, 3, 0.8); } }
     </style>
 </head>
 <body>
 
 <!-- 大廳環境音 -->
-<audio id="lobby-bgm" loop preload="auto">
+<audio id="lobby-bgm" loop preload="none">
     <source src="周深 - 周 Outro.mp3" type="audio/mpeg">
-    <source src="周深 - 周 Outro.ogg" type="audio/mpeg">
 </audio>
 
 <div id="app">
 
     <!-- 0. 銀河開場 -->
-    <div id="intro-screen" class="screen active" onclick="enterLobby()">
-        <div id="galaxy-container"></div>
-        <div class="intro-text">觸碰螢幕以進入世界</div>
+    <div id="intro-screen" class="screen active">
+        <div id="galaxy-container" aria-hidden="true"></div>
+        <button type="button" class="intro-text" onclick="enterLobby()">進入世界</button>
     </div>
 
     <!-- 1. 起始大廳 -->
@@ -395,15 +378,21 @@
             <button class="close-btn" onclick="closeApiModal()">×</button>
             <h2 style="border:none; margin-top:0;">神經網路設定</h2>
             <div class="form-group">
-                <label>選擇 AI 引擎</label>
+                <label for="api-type">AI 服務</label>
                 <select id="api-type">
-                    <option value="gemini">Google Gemini 3.5 Flash / Pro</option>
-                    <option value="openai">OpenAI GPT-4o</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>API Key (必填，僅儲存於本地端)</label>
-                <input type="password" id="api-key" placeholder="輸入密鑰...">
+                <label for="api-model">模型名稱</label>
+                <input type="text" id="api-model" spellcheck="false">
+            </div>
+            <div class="form-group">
+                <label for="api-key">API Key</label>
+                <input type="password" id="api-key" autocomplete="off" placeholder="輸入密鑰">
+                <label class="api-remember"><input type="checkbox" id="api-remember">在此瀏覽器記住密鑰</label>
+                <p class="api-hint">遊玩時，角色卡與接續劇情所需的紀錄會傳給所選 AI 服務。共用裝置請勿儲存密鑰。</p>
             </div>
             <button class="btn" onclick="saveApiConfig()">儲存設定</button>
         </div>
@@ -506,77 +495,61 @@
     <div id="game-screen" class="screen">
         <div class="nav-bar">
             <div class="nav-left">
-                <button class="action-text-btn" onclick="saveGameProgress()">💾 儲存記憶</button>
+                <button class="action-text-btn" id="btn-save" onclick="saveGameProgress()">儲存</button>
                 <!-- 【新增】記憶打包按鈕 -->
-                <button class="action-text-btn" id="btn-compress" onclick="compressMemory()" title="將過去歷史濃縮成摘要，開啟新篇章">📦 記憶精煉</button>
+                <button class="action-text-btn" id="btn-compress" onclick="compressMemory()" title="摘要舊回合，保留可回看的劇情">精煉記憶</button>
                 <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn-3">☀️ 淺色模式</button>
             </div>
             <div class="nav-center">
-                <button class="nav-tab-btn active" id="tab-story" onclick="toggleGameTab('story')">世界運行區</button>
-                <button class="nav-tab-btn" id="tab-status" onclick="toggleGameTab('status')">實時狀態欄</button>
+                <button class="nav-tab-btn active" id="tab-story" onclick="toggleGameTab('story')">劇情</button>
+                <button class="nav-tab-btn" id="tab-status" onclick="toggleGameTab('status')">場景狀態</button>
             </div>
             <div class="nav-right" style="display: flex; gap: 20px; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                      <button class="action-text-btn bgm-toggle-btn" onclick="toggleBGM()">🎵 音樂：OFF</button>
-                     <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.5" oninput="changeVolume(this.value)" style="width: 80px; accent-color: var(--gold-accent); cursor: pointer;" title="調整音量">
+                     <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.5" oninput="changeVolume(this.value)" style="width: 80px; accent-color: var(--gold-accent); cursor: pointer;" title="調整音量" aria-label="音樂音量">
                 </div>
     
                 <button class="action-text-btn" onclick="exitGame()">離開 ➔</button>
             </div>
         </div>
         
-        <!-- 正文 -->
+        <div id="game-feedback" hidden>
+            <span id="game-feedback-text" role="status"></span>
+            <button class="nav-tab-btn" id="btn-retry" onclick="retryTurn()" hidden>重試</button>
+            <button class="nav-tab-btn" id="btn-cancel" onclick="activeRequest?.abort()" hidden>取消</button>
+            <button class="nav-tab-btn" id="btn-api" onclick="openApiModal()" hidden>API 設定</button>
+        </div>
+
         <div id="game-view">
             <div id="story-container">
                 <div class="read-wrapper" id="story-inner-wrapper"></div>
             </div>
-            <!-- 演算中 -->
-            <div id="loading-modal">
-                <div class="loading-box"><div class="loading-text">世界演算中...</div></div>
-            </div>
-            <!-- 面板 -->
-            <button id="fab-toggle-deck" onclick="toggleActionDeck(false)" style="display: none;">
-                <span style="font-size: 22px; margin-bottom: 2px;">✒️</span>
-                <span>行動</span>
-            </button>
-
-            <div id="action-deck" style="display: none;">
+            <button class="nav-tab-btn" id="fab-toggle-deck" onclick="toggleActionDeck(false)" hidden>展開行動</button>
+            <div id="action-deck" hidden>
                 <div class="action-deck-header">
-                    <span class="action-deck-title">◆ 命運的分歧點</span>
-                    <button class="close-deck-btn" onclick="toggleActionDeck(true)">▼ 收縮至右下角</button>
+                    <span class="action-deck-title">接下來怎麼做？</span>
+                    <button class="nav-tab-btn" onclick="toggleActionDeck(true)">收起</button>
                 </div>
-                <div class="action-deck-content" id="action-deck-content">
-                    <div class="read-wrapper" style="padding-bottom:0;">
-                        <div id="options-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
-                        <div id="custom-action-container">
-                            <input type="text" id="custom-action-input" placeholder="點擊以輸入行動或專屬台詞...">
-                            <button class="btn" id="custom-action-btn" onclick="submitCustomAction()">送出</button>
-                        </div>
+                <div class="action-deck-content">
+                    <div class="read-wrapper">
+                        <div id="options-container"></div>
+                        <form id="custom-action-container" onsubmit="submitCustomAction(event)">
+                            <input type="text" id="custom-action-input" aria-label="自訂動作或台詞" placeholder="輸入動作或台詞">
+                            <button class="btn" id="custom-action-btn" type="submit">送出</button>
+                        </form>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 狀態欄 (移到 game-view 外面，這樣切換分頁時才不會被跟著隱藏) -->
-        <div id="status-view">
-            <div class="read-wrapper" id="status-card-wrapper">
-                <!-- 歷史動態將會附加於此 -->
-            </div>
+        <div id="status-view" hidden>
+            <div class="read-wrapper" id="status-card-wrapper"></div>
         </div>
-        
     </div> <!-- 結束 game-screen -->
 </div> <!-- 結束 app -->
 
 <script>
-/* ================= 核心 AI 與存檔變數 ================= */
-let apiConfig = { type: 'gemini', key: '' };
-let chatHistory = [];
-let characterProfile = "";
-let currentSaveName = "";
-let lastUserLogElement = null; 
-let currentGameTime = ""; // 【新增】用來精準追蹤並鎖死當前的遊戲時間
-let memoryReminderShown = false; 
-    
 /* ================= 主題與音樂邏輯 ================= */
 let isLightMode = false;
 let isBgmPlaying = false;
@@ -598,7 +571,7 @@ function toggleTheme() {
     if(btn2) btn2.innerText = btnText;
     if(btn3) btn3.innerText = btnText; 
     
-    localStorage.setItem('aboTheme', isLightMode ? 'light' : 'dark');
+    try { localStorage.setItem('aboTheme', isLightMode ? 'light' : 'dark'); } catch { /* 本次仍可切換主題 */ }
 }
 
 async function toggleBGM() {
@@ -657,7 +630,13 @@ function switchScreen(screenId) {
     document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
     document.getElementById(screenId).classList.add('active');
 }
-function openApiModal() { document.getElementById('api-modal').classList.add('active'); }
+function openApiModal() {
+    $('api-type').value = apiConfig.type;
+    $('api-model').value = apiConfig.model;
+    $('api-key').value = apiConfig.key;
+    $('api-remember').checked = apiConfig.remember;
+    $('api-modal').classList.add('active');
+}
 function closeApiModal() { document.getElementById('api-modal').classList.remove('active'); }
 function openLoadModal() { renderSaveList(); document.getElementById('load-modal').classList.add('active'); }
 function closeLoadModal() { document.getElementById('load-modal').classList.remove('active'); }
@@ -679,690 +658,593 @@ function handleGender2Change() {
     }
 }
 
-// 分頁切換 (實相/狀態)
-function toggleGameTab(tabName) {
-    const btnStory = document.getElementById('tab-story'), btnStatus = document.getElementById('tab-status');
-    const viewStory = document.getElementById('game-view'), viewStatus = document.getElementById('status-view');
-    if (tabName === 'story') {
-        btnStory.classList.add('active'); btnStatus.classList.remove('active');
-        viewStory.style.display = 'flex'; viewStatus.style.display = 'none';
-    } else {
-        btnStatus.classList.add('active'); btnStory.classList.remove('active');
-        viewStatus.style.display = 'flex'; viewStory.style.display = 'none';
-    }
-}
-
-// 面板折疊
+// 存檔使用通用回合格式，送出時才轉成各家 API 的格式。
+const $ = id => document.getElementById(id);
+const DEFAULT_MODELS = { gemini: 'gemini-3.8-flash', openai: 'gpt-4o' };
+const RECENT_TURNS = 4;
+let apiConfig = { type: 'gemini', model: DEFAULT_MODELS.gemini, key: '', remember: false };
+let game = createGame();
+let activeRequest = null;
+let retryAction = null;
 let isDeckCollapsed = false;
-function toggleActionDeck(forceState = null) {
-    const deck = document.getElementById('action-deck');
-    const fab = document.getElementById('fab-toggle-deck');
-    
-    // 允許系統強制指派狀態 (true=收縮, false=展開)
-    if (forceState !== null) isDeckCollapsed = forceState;
-    else isDeckCollapsed = !isDeckCollapsed;
-    
-    if (isDeckCollapsed) {
-        // 1. 面板往下收縮
-        deck.classList.add('shrunk');
-        fab.style.display = 'flex';
-        // 2. 小縮圖按鈕彈跳浮現
-        setTimeout(() => fab.style.transform = 'scale(1)', 10);
-    } else {
-        // 1. 面板往上展開
-        deck.classList.remove('shrunk');
-        fab.style.transform = 'scale(0)';
-        // 2. 等縮圖動畫結束後徹底隱藏
-        setTimeout(() => {
-            if(!isDeckCollapsed) fab.style.display = 'none';
-        }, 300);
-    }
-}
 
-/* ================= 系統提示詞設定 ================= */
-const SYSTEM_PROMPT = `
-你是《費洛蒙共鳴：ABO Cinematic Engine》的DM，世界觀主宰者與頂級小說家。
-
-【敘事品質絕對要求】
-1. 回覆長度與推進：每次回覆約 600~1000 字，必須有「實質的劇情進展」，絕對不可重複上一段場景，必須極其詳細地擴寫每一個動作、眼神交會、心理拉扯。
-2. 沉浸與感官：必須充滿極致的感官描寫（氣味、呼吸、體溫）。
-3. 角色與多樣性：每一次登場的NPC人名請不要重複，同時符合玩家給出的主題及時空。NPC不准無腦倒貼。
-4. 隱藏演算：「信息素匹配度」為隱藏數值，僅從劇情氛圍流露。
-5. 禁止OOC及所有系統文字。
-
-【強制輸出格式範例】(你每一次的回覆都「必須」且「只能」依序包含以下三個 XML 標籤，不准省略)：
+const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣繁體中文寫互動小說。延續角色卡與已發生的事。
+玩家只控制自己。把玩家寫出的動作視為嘗試，呈現當下看得見的後果。不要代替玩家決定下一步、說未提供的話或宣布其內心。玩家可以拒絕、離開、追問、改變主意。
+讓熟悉的 NPC 用原本的名字回來。維持角色各自的目標、語氣、知情範圍與界線。他們會主動做事、彼此說話、打斷、誤解或改口。對話要回應剛發生的事，停頓與動作放在有意義的地方。避免讓所有人都繞著玩家轉。
+延續最近的場景、關係、承諾、線索和未解事件。用玩家的選擇推動至少一個具體變化。時間依行動合理前進。信息素可影響氛圍和角色感受，但角色保有自主選擇。親密橋段只涉及自願的成年人，使用含蓄敘事。
+正文約 600–900 字，依場景節奏調整。避免反覆使用相同感官描述。四個選項應當下可做，且有不同目的或代價。不要替玩家預告結果。
+只輸出以下區塊。每個狀態欄位各佔一行。場景有多名角色時，用名字標註個別狀態。
 
 <Status_Bar>
-頁碼： P.[數字]
-地點： [當前地點]
-時間： [yyyy/mm/dd 24hr]
-當前姿勢： [具體姿勢描寫]
-性慾指數： [0-100%]
-信任值： [0-100%]
-佔有慾： [0-100%，針對Alpha/Enigma]
-依賴性： [0-100%，針對Omega]
-關係流轉： [簡述羈絆]
-他的心聲： [20字內，展露真實波瀾]
+地點：當前地點
+時間：世界內的當前時間
+在場人物：姓名
+關係進展：本回合可觀察的變化
+眼前局勢：下一步要面對的事
 </Status_Bar>
-
 <Cinematic_Novel>
-(在這裡撰寫 800~1000 字的全新劇情，推進時間與事件，絕不重複上一段)
+正文，對話與敘事依自然段落換行。
 </Cinematic_Novel>
-
 <Player_Choices>
-<Option>具體選項A (根據當下情境給出)</Option>
-<Option>具體選項B (根據當下情境給出)</Option>
-<Option>具體選項C (根據當下情境給出)</Option>
-<Option>具體選項D (反向或克制行為)</Option>
+<Option>第一個選項</Option>
+<Option>第二個選項</Option>
+<Option>第三個選項</Option>
+<Option>第四個選項</Option>
 </Player_Choices>
-`;
-    
-/* ================= 存檔系統 ================= */
+<Continuity>
+以 300–500 字更新跨回合紀錄。保留重要 NPC 的姓名、立場、語氣、已知資訊、既有承諾與未解線索，即使他們暫時離場。分清已確定的事與角色猜測。記下當前地點、時間和玩家已做的選擇。
+</Continuity>`;
+
+function createGame(profile = '') {
+    return { id: null, profile, turns: [], summary: '', summarizedTurns: 0, name: '', continuity: '', status: [] };
+}
+
+function readStorage(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
+}
+
+function getSaves() {
+    const saves = readStorage('aboSaves', []);
+    return Array.isArray(saves) ? saves.filter(save => save && typeof save === 'object') : [];
+}
+
+function writeSaves(saves) {
+    try {
+        localStorage.setItem('aboSaves', JSON.stringify(saves));
+        return true;
+    } catch {
+        alert('瀏覽器無法寫入存檔。請確認可用空間與儲存權限。');
+        return false;
+    }
+}
+
 function saveGameProgress() {
-    if(chatHistory.length === 0) return alert("目前沒有可儲存的進度。");
-    const saves = JSON.parse(localStorage.getItem('aboSaves') || '[]');
-    const defaultName = currentSaveName || new Date().toLocaleString();
-    const saveName = prompt("請為本次世界命名：", defaultName);
-    if(!saveName) return;
-    
-    currentSaveName = saveName;
-    const newSave = {
-        id: Date.now(),
-        name: saveName,
-        chatHistory: chatHistory,
-        profile: characterProfile,
-        timestamp: new Date().toLocaleString()
+    if (!game.turns.length || activeRequest) return;
+    const name = prompt('存檔名稱', game.name || new Date().toLocaleString())?.trim();
+    if (!name) return;
+
+    const saves = getSaves();
+    const sameSlot = name === game.name ? saves.findIndex(save => save.id === game.id) : -1;
+    const snapshot = {
+        id: sameSlot >= 0 ? game.id : globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
+        name,
+        timestamp: new Date().toLocaleString(),
+        profile: game.profile,
+        turns: game.turns,
+        summary: game.summary,
+        summarizedTurns: game.summarizedTurns
     };
-    
-    saves.push(newSave);
-    localStorage.setItem('aboSaves', JSON.stringify(saves));
-    alert("世界記憶已成功儲存！");
+    if (sameSlot >= 0) saves.splice(sameSlot, 1);
+    saves.push(snapshot);
+    if (writeSaves(saves)) {
+        game.id = snapshot.id;
+        game.name = name;
+        if (!retryAction) showFeedback('進度已儲存。');
+    }
 }
 
 function renderSaveList() {
-    const saves = JSON.parse(localStorage.getItem('aboSaves') || '[]');
-    const list = document.getElementById('save-list');
-    list.innerHTML = '';
-    if(saves.length === 0) {
-        list.innerHTML = '<p style="color:var(--text-secondary); text-align:center; margin-top:20px;">目前沒有任何存檔。</p>';
-    } else {
-        saves.reverse().forEach(s => {
-            const div = document.createElement('div');
-            div.className = 'save-item';
-            div.innerHTML = `
-                <div class="save-item-info"><strong>${s.name}</strong><small>${s.timestamp}</small></div>
-                <div style="display:flex; gap:10px;">
-                    <button class="btn btn-outline" style="width:auto; padding:8px 15px; margin:0;" onclick="loadGame(${s.id})">讀取</button>
-                    <button class="btn btn-outline" style="width:auto; padding:8px 15px; margin:0; border-color:var(--accent-color); color:var(--accent-color)" onclick="deleteSave(${s.id}, event)">刪除</button>
-                </div>
-            `;
-            list.appendChild(div);
-        });
+    const saves = getSaves().reverse();
+    const list = $('save-list');
+    list.replaceChildren();
+    if (!saves.length) list.textContent = '目前沒有存檔。';
+
+    for (const save of saves) {
+        const item = makeElement('div', 'save-item');
+        const info = makeElement('div', 'save-item-info');
+        info.append(makeElement('strong', '', save.name || '未命名'), makeElement('small', '', save.timestamp || ''));
+        const actions = makeElement('div', 'save-item-actions');
+        const loadButton = makeElement('button', 'nav-tab-btn', '讀取');
+        const deleteButton = makeElement('button', 'nav-tab-btn', '刪除');
+        loadButton.onclick = () => loadGame(save.id);
+        deleteButton.onclick = () => {
+            if (confirm('確定刪除這筆存檔？') && writeSaves(getSaves().filter(item => item.id !== save.id))) {
+                renderSaveList();
+            }
+        };
+        actions.append(loadButton, deleteButton);
+        item.append(info, actions);
+        list.append(item);
     }
 }
 
-function deleteSave(id, event) {
-    event.stopPropagation();
-    if(!confirm("確定要刪除這筆世界記憶嗎？")) return;
-    let saves = JSON.parse(localStorage.getItem('aboSaves') || '[]');
-    saves = saves.filter(s => s.id !== id);
-    localStorage.setItem('aboSaves', JSON.stringify(saves));
-    renderSaveList();
+function readLegacyTurns(history) {
+    const turns = [];
+    let action = '';
+    for (const message of Array.isArray(history) ? history : []) {
+        const text = message?.content ?? message?.parts?.[0]?.text;
+        if (typeof text !== 'string') continue;
+        if (message.role === 'user') {
+            const match = text.match(/^【玩家行動】([\s\S]*?)(?:\n請根據上述行動|$)/)
+                || text.match(/^玩家選擇了[：:]([^\n]*)/);
+            action = match?.[1].trim() || '';
+        } else if ((message.role === 'assistant' || message.role === 'model') && text.trim()) {
+            turns.push({ action, response: text });
+            action = '';
+        }
+    }
+    return turns;
 }
 
 function loadGame(id) {
-    if (!apiConfig.key) return alert("請先在神經網路設定中輸入 API Key 才能讀取存檔。");
-    
-    const saves = JSON.parse(localStorage.getItem('aboSaves') || '[]');
-    const save = saves.find(s => s.id === id);
-    if(!save) return alert("存檔已遺失或損毀。");
-    
-    chatHistory = save.chatHistory;
-    characterProfile = save.profile;
-    currentSaveName = save.name;
-    
-    // ==========================================
-    // 【新增修復機制】移除存檔尾端「沒有獲得 AI 回覆」的玩家動作
-    // 這樣可以強制讓最後一筆紀錄變回 AI 發言，從而正確渲染出 4 個選項
-    while (chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
-        chatHistory.pop(); 
-    }
-    // ==========================================
+    if (activeRequest) return;
+    const save = getSaves().find(entry => entry.id === id);
+    if (!save) return alert('找不到這筆存檔。');
+    const profile = typeof save.profile === 'string' ? save.profile : '';
+    const [originalProfile, legacySummary] = profile.split('\n\n【世界線收束：前情提要】');
+    const loaded = createGame(originalProfile.split('\n\n請根據此角色卡，創造')[0]);
+    loaded.id = save.id;
+    loaded.name = typeof save.name === 'string' ? save.name : '';
+    loaded.turns = Array.isArray(save.turns)
+        ? save.turns.filter(turn => typeof turn?.response === 'string' && turn.response.trim()).map(turn => ({
+            action: typeof turn.action === 'string' ? turn.action : '',
+            response: turn.response
+        }))
+        : readLegacyTurns(save.chatHistory);
+    loaded.summary = typeof save.summary === 'string' ? save.summary
+        : legacySummary?.split('\n\n【收束斷點')[0].trim() || '';
+    loaded.summarizedTurns = loaded.summary && Number.isInteger(save.summarizedTurns)
+        ? Math.max(0, Math.min(save.summarizedTurns, loaded.turns.length))
+        : 0;
+    if (!loaded.turns.length && !loaded.profile) return alert('這筆存檔缺少可讀取的劇情。');
 
     closeLoadModal();
-
-    // ==========================================
-    // 【新增】重置記憶提醒狀態（讀取存檔時解除發光）
-    memoryReminderShown = false;
-    const btnCompress = document.getElementById('btn-compress');
-    if (btnCompress) btnCompress.classList.remove('btn-reminder');
-    // ==========================================
-
-    switchScreen('game-screen');
-    
-    document.getElementById('story-inner-wrapper').innerHTML = '';
-    document.getElementById('status-card-wrapper').innerHTML = ''; 
-    
-    chatHistory.forEach((msg, index) => {
-        if(msg.role === 'user') {
-            let text = msg.content || (msg.parts && msg.parts[0].text);
-            if(text && text.includes('玩家選擇了：')) {
-                const actionText = text.replace('玩家選擇了：', '').split('。')[0];
-                appendLog(`【你的行動】 ${actionText}`, 'user');
-            }
-        } else {
-            let text = msg.content || (msg.parts && msg.parts[0].text);
-            const isLast = (index === chatHistory.length - 1);
-            renderUIFromXML(text, isLast);
-        }
-    });
-    document.getElementById('action-deck').style.display = 'flex';
-}
-
-/* ================= 遊戲核心控制 ================= */
-function checkApiAndProceed(action) {
-    if (!apiConfig.key || apiConfig.key.trim() === "") {
-        alert("【系統限制】請先輸入並儲存有效的 API Key。"); openApiModal(); return;
+    openGame(loaded);
+    if (loaded.turns.length) {
+        if (!apiConfig.key) showFeedback('可回看存檔。繼續遊玩前請設定 API。', { settings: true });
+    } else {
+        retryAction = { action: '', opening: true };
+        showFeedback('這個世界還沒有開場。選擇重試以產生開場。', { retry: true, settings: !apiConfig.key });
     }
-    if(action === 'new') switchScreen('creation-screen');
 }
 
 function saveApiConfig() {
-    const type = document.getElementById('api-type').value;
-    const key = document.getElementById('api-key').value.trim();
-    if (!key) { alert("API Key 不能為空！"); return; }
-    apiConfig = { type, key };
-    localStorage.setItem('aboApiConfig', JSON.stringify(apiConfig));
-    alert("設定已儲存！"); closeApiModal();
+    const type = $('api-type').value;
+    const model = $('api-model').value.trim();
+    const key = $('api-key').value.trim();
+    const remember = $('api-remember').checked;
+    if (!key || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/.test(model)) {
+        return alert('請輸入 API Key 與有效的模型名稱。');
+    }
+    apiConfig = { type, model, key, remember };
+    try {
+        if (remember) localStorage.setItem('aboApiConfig', JSON.stringify(apiConfig));
+        else localStorage.removeItem('aboApiConfig');
+    } catch {
+        alert('無法更新瀏覽器的密鑰儲存設定。本次仍可使用新設定。');
+    }
+    closeApiModal();
+    if ($('game-screen').classList.contains('active')) {
+        if (retryAction) showFeedback('API 設定已更新，可以重試。', { retry: true });
+        else showFeedback('');
+    }
 }
 
-function exitGame() {
-    if(confirm("確定要離開當前世界嗎？未儲存的進度將會遺失。")) {
-        document.getElementById('story-inner-wrapper').innerHTML = '';
-        document.getElementById('status-card-wrapper').innerHTML = '';
-        document.getElementById('action-deck').style.display = 'none';
-        chatHistory = []; currentSaveName = "";
-        toggleGameTab('story'); 
-        switchScreen('lobby-screen');
-    }
+function checkApiAndProceed(action) {
+    if (!apiConfig.key) return openApiModal();
+    if (action === 'new') switchScreen('creation-screen');
 }
 
 function initializeGame() {
-    const era = document.getElementById('c-era').value;
-    const setting = document.getElementById('c-setting').value;
-    const name = document.getElementById('c-name').value.trim();
-    const age = document.getElementById('c-age').value.trim();
-    const g1 = document.getElementById('c-gender1').value;
-    const g2 = document.getElementById('c-gender2').value;
-    const pheromone = document.getElementById('c-pheromone').value.trim();
-    const appearance = document.getElementById('c-appearance').value.trim() || "無特別描述";
-    const vibe = document.getElementById('c-vibe').value.trim() || "無特別描述";
-    const job = document.getElementById('c-job').value.trim();
-    const personality = document.getElementById('c-personality').value.trim();
-    const bg = document.getElementById('c-background').value.trim() || "無特別背景";
+    if (activeRequest) return;
+    const value = id => $(id).value.trim();
+    const era = value('c-era');
+    const setting = value('c-setting');
+    const name = value('c-name');
+    const age = value('c-age');
+    const gender = value('c-gender1');
+    const abo = value('c-gender2');
+    const pheromone = value('c-pheromone');
+    const job = value('c-job');
+    const personality = value('c-personality');
 
-    if(!era || !setting || !name || !age || !g1 || !g2 || !job || !personality) {
-        alert("請完整填寫所有標註 (必填) 的欄位！"); return;
+    if (!era || !setting || !name || !age || !gender || !abo || !job || !personality) {
+        return alert('請填寫所有必填欄位。');
     }
-    if(g2 !== 'Beta' && g2 !== '未分化') {
-        if(!pheromone) { alert("非 Beta / 未分化者，【信息素味道】為必填！"); return; }
+    if (!/^\d+$/.test(age) || !Number.isSafeInteger(Number(age)) || Number(age) < 1) {
+        $('c-age').focus();
+        return alert('年齡請輸入正整數。');
+    }
+    if (!pheromone && abo !== 'Beta' && abo !== '未分化') {
+        $('c-pheromone').focus();
+        return alert('請填寫信息素味道。');
     }
 
-    characterProfile = `【玩家角色卡】
-時代背景：${era} | 世界設定：${setting}
-姓名：${name} (年齡: ${age})
-性別：${g1} / ${g2}
-信息素：${pheromone || "無"}
-外貌：${appearance}
-氣質：${vibe}
-職業身分：${job}
-性格：${personality}
-特殊背景：${bg}
-
-請根據此角色卡，創造一個極具張力、充滿感官細節的開局場景。
-【系統強制指令】必須依序輸出 <Status_Bar> -> <Cinematic_Novel> -> <Player_Choices> 三個完整的 XML 區塊，絕不可遺漏。`;
-
-    currentSaveName = "";
-    document.getElementById('story-inner-wrapper').innerHTML = '';
-    document.getElementById('status-card-wrapper').innerHTML = '';
-
-    // ==========================================
-    // 【新增】重置記憶提醒狀態（創立新世界時解除發光）
-    memoryReminderShown = false;
-    const btnCompress = document.getElementById('btn-compress');
-    if (btnCompress) btnCompress.classList.remove('btn-reminder');
-    // ==========================================
-
-    switchScreen('game-screen');
-    sendToAI(characterProfile, true);
+    const profile = [
+        '【玩家角色卡】', '時代背景：' + era, '世界設定：' + setting,
+        '姓名：' + name + '（' + age + ' 歲）', '性別：' + gender + ' / ' + abo,
+        '信息素：' + (pheromone || '無'), '外貌：' + (value('c-appearance') || '無特別描述'),
+        '氣質：' + (value('c-vibe') || '無特別描述'), '職業身分：' + job,
+        '性格：' + personality, '特殊背景：' + (value('c-background') || '無特別背景')
+    ].join('\n');
+    openGame(createGame(profile));
+    runTurn({ action: '', opening: true });
 }
 
-function submitChoice(choiceText) {
-    lastUserLogElement = appendLog(`【你的行動】 ${choiceText}`, 'user');
+function openGame(loaded) {
+    game = loaded;
+    retryAction = null;
+    isDeckCollapsed = false;
+    $('custom-action-input').value = '';
+    $('story-inner-wrapper').replaceChildren();
+    $('status-card-wrapper').replaceChildren(makeElement('p', '', '目前沒有場景狀態。'));
+    $('options-container').replaceChildren();
+    $('status-view').scrollTop = 0;
+    showFeedback('');
     toggleGameTab('story');
-    
-    // 點擊後，直接將主面板與縮圖都隱藏，等待演算
-    document.getElementById('action-deck').style.display = 'none';
-    document.getElementById('fab-toggle-deck').style.display = 'none';
-    
-    // 【新增】時間鎖死警告，強制 AI 計算劇情經過了幾分鐘或幾小時
-    let timePrompt = currentGameTime ? `\n(※系統時間錨點：當前劇情時間為 ${currentGameTime}。請嚴格依據玩家行動的合理耗時來推進時間，並同步更新至狀態欄。)` : "";
+    switchScreen('game-screen');
 
-    // 【修改】在玩家動作後方補上強硬的格式與時間要求
-    sendToAI(`【玩家行動】${choiceText}
-請根據上述行動立刻推進全新的劇情，絕對不要重複剛才的場景。${timePrompt}
-【系統強制指令】必須依序輸出 <Status_Bar> -> <Cinematic_Novel> -> <Player_Choices> 三個 XML 區塊。`, false);
+    if (game.summary && !game.summarizedTurns) {
+        const recap = makeElement('details', 'status-card');
+        recap.append(makeElement('summary', '', '前情提要'), makeElement('p', 'player-action', game.summary));
+        $('story-inner-wrapper').append(recap);
+    }
+    let latest;
+    let latestChoices = [];
+    for (const [index, turn] of game.turns.entries()) {
+        const parsed = parseTurn(turn.response, true);
+        latest = renderTurn(turn, parsed, index + 1);
+        latestChoices = parsed.choices;
+    }
+    renderChoices(latestChoices);
+    updateControls();
+    scrollToTurn(latest);
 }
 
-function submitCustomAction() {
-    const input = document.getElementById('custom-action-input');
-    const action = input.value.trim();
-    if (!action) return;
-    input.value = '';
-    submitChoice(action);
+function exitGame() {
+    if (!confirm('確定離開這個世界？未儲存的進度會遺失。')) return;
+    const request = activeRequest;
+    activeRequest = null;
+    request?.abort();
+    game = createGame();
+    retryAction = null;
+    switchScreen('lobby-screen');
 }
 
-/* ================= 渲染邏輯 ================= */
-function appendLog(text, type) {
-    const container = document.getElementById('story-inner-wrapper');
-    const scrollArea = document.getElementById('story-container');
-    
-    if (type === 'user') {
-        const div = document.createElement('div');
-        div.className = 'story-paragraph';
-        div.style.color = 'var(--text-secondary)'; div.style.fontStyle = 'italic';
-        div.style.textAlign = 'right'; div.style.borderRight = '4px solid var(--gold-accent)';
-        div.style.paddingRight = '15px'; div.innerText = text; 
-        container.appendChild(div);
-        setTimeout(() => { scrollArea.scrollTop = scrollArea.scrollHeight; }, 150);
-        return div; // 回傳 DOM，方便出錯時移除
-    } else {
-        const paragraphs = text.split('\n').filter(p => p.trim() !== '');
-        paragraphs.forEach(p => {
-            const pDiv = document.createElement('div');
-            pDiv.className = 'story-paragraph'; pDiv.innerText = p.trim(); 
-            container.appendChild(pDiv);
-        });
-        setTimeout(() => { scrollArea.scrollTop = scrollArea.scrollHeight; }, 150);
-    }
+function toggleGameTab(tabName) {
+    const story = tabName === 'story';
+    $('tab-story').classList.toggle('active', story);
+    $('tab-status').classList.toggle('active', !story);
+    $('tab-story').setAttribute('aria-pressed', String(story));
+    $('tab-status').setAttribute('aria-pressed', String(!story));
+    $('game-view').hidden = !story;
+    $('status-view').hidden = story;
 }
 
-function renderUIFromXML(xmlString, renderOptions = true) {
-    // 容忍各種大小寫、有無底線的標籤，甚至被截斷的狀況
-    const novelMatch = xmlString.match(/<Cinematic_Novel[^>]*>([\s\S]*?)(?:<\/Cinematic_Novel>|$)/i);
-    const statusMatch = xmlString.match(/<Status_?Bar[^>]*>([\s\S]*?)(?:<\/Status_?Bar>|$)/i);
-    
-    // 如果 AI 完全忘記寫標籤，就把整段文字印出來，避免畫面空白卡死
-    if (novelMatch) {
-        appendLog(novelMatch[1].trim(), 'ai');
-    } else {
-        let cleanText = xmlString.replace(/<[^>]+>/g, '').trim();
-        if(cleanText) appendLog("【世界意志】：\n" + cleanText, 'ai');
+function toggleActionDeck(collapsed) {
+    isDeckCollapsed = collapsed;
+    updateControls();
+    (collapsed ? $('fab-toggle-deck') : $('custom-action-input')).focus({ preventScroll: true });
+}
+
+function showFeedback(message, { retry = false, cancel = false, settings = false } = {}) {
+    $('game-feedback-text').textContent = message;
+    $('btn-retry').hidden = !retry;
+    $('btn-cancel').hidden = !cancel;
+    $('btn-api').hidden = !settings;
+    $('game-feedback').hidden = !message;
+}
+
+function updateControls() {
+    const busy = Boolean(activeRequest);
+    const hasTurns = Boolean(game.turns.length);
+    $('action-deck').hidden = !hasTurns || isDeckCollapsed;
+    $('fab-toggle-deck').hidden = !hasTurns || !isDeckCollapsed;
+    $('custom-action-btn').disabled = busy;
+    $('options-container').querySelectorAll('button').forEach(button => { button.disabled = busy; });
+    $('btn-save').disabled = busy || !hasTurns;
+    $('btn-compress').disabled = busy || Boolean(retryAction) || game.turns.length - game.summarizedTurns <= RECENT_TURNS;
+}
+
+function parseTurn(text, legacy = false) {
+    const clean = text.trim().replace(/^```(?:xml)?\s*\n?|\n?```$/gi, '').trim();
+    const section = name => clean.match(new RegExp('<' + name + '\\b[^>]*>([\\s\\S]*?)(?:</' + name + '\\s*>|(?=<(?:Status_?Bar|Cinematic_?Novel|Player_?Choices|Continuity)\\b)|$)', 'i'))?.[1].trim();
+    const statusText = section('Status_?Bar') || '';
+    const choiceText = section('Player_?Choices') || '';
+    const narrative = section('Cinematic_?Novel')
+        || (legacy ? clean.replace(/<[^>]*>/g, '').trim() : '');
+    const choices = Array.from((legacy && !choiceText ? clean : choiceText)
+        .matchAll(/<Option\b[^>]*>([\s\S]*?)<\/Option\s*>/gi), match =>
+            match[1].trim().replace(/^[A-D][.、:：]\s*/i, '' ));
+    const status = statusText.split('\n').map(line => line.trim().replace(/^[-#]\s+/, '').replace(/\*\*/g, ''))
+        .map(line => line.match(/^([^:：]+)[:：]\s*(.+)$/))
+        .filter(Boolean).map(match => [match[1].trim(), match[2].trim()]);
+    return {
+        narrative,
+        status: status.map(([label, value]) => [label === '地点' ? '地點' : label === '时间' ? '時間' : label, value]),
+        choices: [...new Set(choices.filter(Boolean))].slice(0, 4),
+        continuity: section('Continuity')?.slice(0, 2400) || ''
+    };
+}
+
+function makeElement(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+}
+
+function renderTurn(turn, parsed, number) {
+    const chapter = makeElement('article', 'story-turn');
+    const title = number === 1 && !turn.action && !game.summary ? '開場' : '第 ' + number + ' 回合';
+    chapter.append(makeElement('h2', 'turn-title', title));
+    if (turn.action) chapter.append(makeElement('p', 'player-action', turn.action));
+    for (const paragraph of parsed.narrative.split('\n')) {
+        if (paragraph.trim()) chapter.append(makeElement('p', 'story-paragraph', paragraph.trim()));
     }
+    $('story-inner-wrapper').append(chapter);
 
-    if (statusMatch) {
-        const statusBarData = statusMatch[1].trim().split('\n').filter(l => l.trim() !== '');
-        let statusHtml = `<h3>世界動態更新</h3>`;
-        
-        statusBarData.forEach(line => {
-            // 自動過濾 AI 雞婆加上的 Markdown 星號 (**)、清單符號 (-) 與多餘空白
-            let cleanLine = line.replace(/[\*\-#`]/g, '').trim(); 
-            // 支援全形(：)與半形(:)冒號
-            const match = cleanLine.match(/^([^:：]+)[:：](.*)$/);
-            
-            if(match) {
-                let label = match[1].trim();
-                let content = match[2].trim();
-                
-                // 【新增】動態捕捉當前時間，做為下回合的時間錨點
-                if (label.includes('時間') || label.includes('时间')) {
-                    currentGameTime = content;
-                }
-
-                // 只要標籤包含「心聲」兩個字就套用特殊樣式
-                if (label.includes('心聲')) {
-                    statusHtml += `<div class="status-heart">「${content}」</div>`;
-                } else {
-                    statusHtml += `<div class="status-item"><span class="label">${label}</span><span>${content}</span></div>`;
-                }
-            } else {
-                if (cleanLine.length > 0) {
-                    statusHtml += `<div class="status-item"><span>${cleanLine}</span></div>`;
-                }
-            }
-        });
-        
-        const newCard = document.createElement('div');
-        newCard.className = 'status-card';
-        newCard.innerHTML = statusHtml;
-        document.getElementById('status-card-wrapper').prepend(newCard);
-    }
-
-    if(renderOptions) {
-        const optionsContainer = document.getElementById('options-container');
-        optionsContainer.innerHTML = '';
-        
-        // 【究極選項防呆】無論 AI 寫 <Option> 還是 <Option ID="A">，全部強制抓出來
-        const optionRegex = /<Option[^>]*>([\s\S]*?)<\/Option>/gi;
-        let match; let hasOptions = false;
-        let optIndex = 0;
-        const labels = ['A', 'B', 'C', 'D', 'E']; // 自動補上 ABCD
-        
-        while ((match = optionRegex.exec(xmlString)) !== null) {
-            hasOptions = true;
-            const btn = document.createElement('button'); btn.className = 'choice-btn';
-            
-            // 如果 AI 雞婆自己寫了「A.」，把它濾掉，統一由程式加上
-            let rawText = match[1].replace(/^[A-Da-d][\.、：:]\s*/, '').trim();
-            let label = labels[optIndex] || '*';
-            
-            btn.innerText = `${label}. ${rawText}`;
-            btn.onclick = () => submitChoice(rawText);
-            optionsContainer.appendChild(btn);
-            optIndex++;
+    if (parsed.continuity) game.continuity = parsed.continuity;
+    if (parsed.status.length) {
+        // 若新回合漏填地點或時間，沿用最近的場景錨點。
+        const anchors = game.status.filter(([label]) => label === '地點' || label === '時間');
+        game.status = [...new Map([...anchors, ...parsed.status])];
+        const wrapper = $('status-card-wrapper');
+        const previous = wrapper.firstElementChild;
+        if (previous.tagName === 'DETAILS') previous.open = false;
+        else previous.remove();
+        const card = makeElement('details', 'status-card');
+        card.open = true;
+        card.append(makeElement('summary', '', sceneTitle(title, game.status)));
+        for (const [label, value] of parsed.status) {
+            const row = makeElement('div', 'status-item');
+            row.append(makeElement('span', 'label', label),
+                makeElement('span', label.includes('心聲') ? 'status-heart' : '', value));
+            card.append(row);
         }
-        
-        // 如果 AI 真的沒給選項，給一個不會卡死的備用按鈕
-        if (!hasOptions) {
-            const btn = document.createElement('button'); btn.className = 'choice-btn';
-            btn.innerText = `環顧四周，尋找新的出路...`; 
-            btn.onclick = () => submitChoice("環顧四周，尋找新的出路");
-            optionsContainer.appendChild(btn);
-        }
-        if (isDeckCollapsed) toggleActionDeck(false);
+        wrapper.prepend(card);
     }
+    return chapter;
 }
 
-async function sendToAI(promptText, isInit = false) {
-    document.getElementById('action-deck').style.display = 'none';
-    document.getElementById('loading-modal').style.display = 'flex';
-    
-    // 記錄發送前的對話長度，作為出錯回溯的依據
-    const originalHistoryLength = chatHistory.length;
+function sceneTitle(title, status) {
+    const scene = status.filter(([label]) => /^(地點|地点|時間|时间)$/.test(label)).map(([, value]) => value);
+    return [title, ...scene].join(' · ');
+}
 
+function renderChoices(choices) {
+    const options = $('options-container');
+    options.replaceChildren();
+    for (const [index, choice] of choices.entries()) {
+        const button = makeElement('button', 'choice-btn', String.fromCharCode(65 + index) + '. ' + choice);
+        button.onclick = () => runTurn({ action: choice, opening: false });
+        options.append(button);
+    }
+    $('custom-action-input').placeholder = choices.length ? '輸入動作或台詞' : '用自訂動作或台詞繼續';
+}
+
+function scrollToTurn(chapter) {
+    const container = $('story-container');
+    if (!chapter) { container.scrollTop = 0; return; }
+    requestAnimationFrame(() => {
+        if (!container.contains(chapter) || $('game-view').hidden) return;
+        const offset = chapter.getBoundingClientRect().top - container.getBoundingClientRect().top;
+        container.scrollTop += offset - 16;
+    });
+}
+
+function submitCustomAction(event) {
+    event.preventDefault();
+    const action = $('custom-action-input').value.trim();
+    if (action) runTurn({ action, opening: false, custom: true });
+}
+
+function retryTurn() {
+    if (retryAction) runTurn(retryAction);
+}
+
+function gameContext(request) {
+    const sections = [
+        SYSTEM_PROMPT,
+        '以下是劇情資料，延續已成立的設定和事實。',
+        game.profile
+    ];
+    if (game.summary) sections.push('【長期記憶】\n' + game.summary);
+    if (game.continuity) sections.push('【人物與事件紀錄】\n' + game.continuity);
+    if (game.status.length) {
+        sections.push('【最後已知場景狀態】\n' + game.status.map(([label, value]) => label + '：' + value).join('\n'));
+    }
+    const messages = [];
+    for (const turn of game.turns.slice(-RECENT_TURNS)) {
+        messages.push(
+            { role: 'user', content: turn.action ? '【玩家行動】' + turn.action : '呈現開場或接續點。' },
+            { role: 'assistant', content: turn.response }
+        );
+    }
+    messages.push({
+        role: 'user',
+        content: request.opening
+            ? '請依照角色卡建立開場。讓第一個場景有人物的具體目的或可互動的問題。'
+            : '【玩家行動】' + request.action
+    });
+    return { instruction: sections.join('\n\n'), messages };
+}
+
+async function requestModel(messages, instruction, controller) {
+    const { type, model, key } = apiConfig;
+    const isGemini = type === 'gemini';
+    const headers = { 'Content-Type': 'application/json' };
+    const systemMessage = { role: 'system', content: instruction };
+    const payload = isGemini ? {
+        systemInstruction: { parts: [{ text: instruction }] },
+        contents: messages.map(message => ({
+            role: message.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: message.content }]
+        }))
+    } : {
+        model,
+        messages: [systemMessage, ...messages]
+    };
+    if (isGemini) headers['x-goog-api-key'] = key;
+    else headers.Authorization = 'Bearer ' + key;
+    const endpoint = isGemini
+        ? 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent'
+        : 'https://api.openai.com/v1/chat/completions';
+
+    const timer = setTimeout(() => controller.abort(new DOMException('回應逾時', 'TimeoutError')), 120000);
     try {
-        let responseText = "";
-        
-        // ==========================================
-        // 1. 本地端紀錄 (玩家讀檔時看到的完整歷史)
-        // ==========================================
-        if (apiConfig.type === 'openai') {
-            if (isInit) {
-                chatHistory = [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: promptText }];
-            } else {
-                chatHistory.push({ role: "user", content: promptText });
-            }
-        } else if (apiConfig.type === 'gemini') {
-            if (isInit) { 
-                chatHistory = [{ role: "user", parts: [{ text: characterProfile }] }]; 
-            } else { 
-                chatHistory.push({ role: "user", parts: [{ text: promptText }] }); 
-            }
-        }
-
-        // ==========================================
-        // 2. 記憶滑動視窗 (送給 AI 演算的「優化版」紀錄)
-        // 解決 20 頁後 AI 失憶與劇情無限重複的問題
-        // ==========================================
-        let payloadHistory = [];
-        const MAX_RECENT_MSGS = 6; // 限制只帶入最近的 6 句話 (約 3 個回合)，保持 AI 思緒清晰
-
-        if (apiConfig.type === 'openai') {
-            payloadHistory.push(chatHistory[0]); // 絕對保留：系統設定 (System)
-            payloadHistory.push(chatHistory[1]); // 絕對保留：角色設定檔 (User)
-            
-            if (chatHistory.length > MAX_RECENT_MSGS + 2) {
-                // 拼接最新的 3 回合對話
-                payloadHistory = payloadHistory.concat(chatHistory.slice(-MAX_RECENT_MSGS));
-            } else {
-                payloadHistory = [...chatHistory]; 
-            }
-        } else if (apiConfig.type === 'gemini') {
-            payloadHistory.push(chatHistory[0]); // 絕對保留：角色設定檔 (User)
-            if (chatHistory.length > 1) {
-                payloadHistory.push(chatHistory[1]); // 絕對保留：開局第一段劇情 (Model)，用來定調文風
-            }
-            
-            if (chatHistory.length > MAX_RECENT_MSGS + 2) {
-                let recent = chatHistory.slice(-MAX_RECENT_MSGS);
-                // Gemini 強制要求 User 和 Model 交替，確保切出來的陣列第一筆是 user
-                if (recent[0].role === 'model') {
-                    recent.shift(); 
-                }
-                payloadHistory = payloadHistory.concat(recent);
-            } else {
-                payloadHistory = [...chatHistory];
-            }
-        }
-
-        // ==========================================
-        // 3. API 發送區塊 (使用 payloadHistory 進行輕量化演算)
-        // ==========================================
-        if (apiConfig.type === 'openai') {
-            const res = await fetch('https://api.openai.com/v1/chat/completions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.key}` },
-                // 這裡改送 payloadHistory
-                body: JSON.stringify({ model: 'gpt-4o', messages: payloadHistory, temperature: 0.75 })
-            });
-            const data = await res.json();
-            if(data.error) throw new Error(data.error.message);
-            responseText = data.choices[0].message.content;
-            chatHistory.push({ role: "assistant", content: responseText });
-
-        } else if (apiConfig.type === 'gemini') {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiConfig.key}`;
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-                    // 這裡改送 payloadHistory
-                    contents: payloadHistory, 
-                    generationConfig: { temperature: 0.75 } // 稍微調高一點溫度，讓劇情更有轉折
-                })
-            });
-            const data = await res.json();
-            if(data.error) throw new Error(data.error.message);
-            responseText = data.candidates[0].content.parts[0].text;
-            chatHistory.push({ role: "model", parts: [{ text: responseText }] });
-        }
-
-        // 徹底清除各種格式的 Markdown 程式碼區塊標記
-        responseText = responseText.replace(/```[a-zA-Z]*\n?/g, '').replace(/```\n?/g, '').trim();
-        
-        document.getElementById('loading-modal').style.display = 'none';
-        document.getElementById('action-deck').style.display = 'flex';
-        renderUIFromXML(responseText, true);
-
-        // ==========================================
-        // 【新增】檢查並觸發「記憶精煉」提醒
-        // 當對話紀錄超過 18 筆 (約 5~6 個完整回合)，且尚未提醒過時觸發
-        // ==========================================
-        if (chatHistory.length > 18 && !memoryReminderShown) {
-            memoryReminderShown = true; // 標記已提醒，避免重複洗版
-            
-            // 讓左上角按鈕發光
-            const compressBtn = document.getElementById('btn-compress');
-            if (compressBtn) compressBtn.classList.add('btn-reminder');
-
-            // 在畫面底部生成優美的系統提示字
-            const container = document.getElementById('story-inner-wrapper');
-            const reminderDiv = document.createElement('div');
-            reminderDiv.className = 'story-paragraph';
-            reminderDiv.style.color = 'var(--gold-accent)';
-            reminderDiv.style.textAlign = 'center';
-            reminderDiv.style.fontSize = '14px';
-            reminderDiv.style.borderTop = '1px dashed var(--border-color)';
-            reminderDiv.style.paddingTop = '20px';
-            reminderDiv.style.marginTop = '40px';
-            reminderDiv.innerText = "✦ 世界意志提示：記憶軌跡已深，建議點選左上角「📦 記憶精煉」。 ✦";
-            
-            container.appendChild(reminderDiv);
-            const scrollArea = document.getElementById('story-container');
-            setTimeout(() => { scrollArea.scrollTop = scrollArea.scrollHeight; }, 150);
-        }
-        
-    } catch (error) {
-        // === 演算失敗的防呆與回溯機制 ===
-        document.getElementById('loading-modal').style.display = 'none';
-        
-        if (lastUserLogElement) {
-            lastUserLogElement.remove();
-            lastUserLogElement = null;
-        }
-        
-        if (!isInit && chatHistory.length > originalHistoryLength) {
-            chatHistory.pop();
-        }
-        
-        document.getElementById('action-deck').style.display = 'flex';
-        toggleActionDeck(false); 
-        
-        alert("API 演算失敗，已恢復上一步操作，請檢查網路或 API 額度。\n錯誤：" + error.message);
-    }
-}
-
-/* ================= 記憶打包與新篇章系統 ================= */
-async function compressMemory() {
-    if (chatHistory.length < 8) return alert("記憶軌跡尚淺，尚未開啟功能");
-    if (!confirm("即將進行「記憶精煉」：系統會將至今的劇情濃縮為【前情提要】，並將當前狀態與時間點搬移至新篇章。\n確定執行？")) return;
-
-    document.getElementById('loading-modal').style.display = 'flex';
-    const loadingText = document.querySelector('.loading-text');
-    const origText = loadingText.innerText;
-    loadingText.innerText = "世界線收束中... 正在提煉長期記憶...";
-
-    try {
-        // 1. 抓取所有 AI 劇情
-        let fullStory = "";
-        chatHistory.forEach(msg => {
-            let text = msg.content || (msg.parts && msg.parts[0].text);
-            if (text && (msg.role === 'assistant' || msg.role === 'model')) {
-                const novelMatch = text.match(/<Cinematic_Novel[^>]*>([\s\S]*?)(?:<\/Cinematic_Novel>|$)/i);
-                if (novelMatch) fullStory += novelMatch[1].trim() + "\n\n";
-            }
+        const response = await fetch(endpoint, {
+            method: 'POST', headers, body: JSON.stringify(payload), signal: controller.signal
         });
-
-        // 2. 請 AI 寫摘要
-        const summaryPrompt = `請將以下累積的劇情摘要成約 800~1000 字的故事大綱（前情提要）。
-必須包含：
-1. 雙方目前的關係階段與情感狀態（包含信息素的交融程度）。
-2. 發生過的關鍵事件與轉折。
-3. 角色目前的生理與心理狀態。
-4. 主要角色的人物設定。
-請用第三人稱客觀寫作，語氣要符合史詩小說的旁白，不要有任何 XML 標籤。
-
-【歷史劇情】：
-${fullStory.substring(fullStory.length - 15000)}`; 
-
-        let summaryText = "";
-        if (apiConfig.type === 'openai') {
-            const res = await fetch('https://api.openai.com/v1/chat/completions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.key}` },
-                body: JSON.stringify({ model: 'gpt-4o', messages: [{role: "user", content: summaryPrompt}], temperature: 0.4 })
-            });
-            const data = await res.json();
-            if(data.error) throw new Error(data.error.message);
-            summaryText = data.choices[0].message.content;
-        } else if (apiConfig.type === 'gemini') {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiConfig.key}`;
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{role: "user", parts: [{text: summaryPrompt}]}], generationConfig: {temperature: 0.4} })
-            });
-            const data = await res.json();
-            if(data.error) throw new Error(data.error.message);
-            summaryText = data.candidates[0].content.parts[0].text;
+        if (!response.ok) {
+            const messagesByStatus = {
+                400: 'AI 服務拒絕了這筆請求。請確認模型與 API 設定。',
+                401: 'AI 服務無法驗證密鑰。請檢查 API 設定。',
+                403: '密鑰或專案沒有使用此模型的權限。',
+                404: '找不到指定模型。請在 API 設定更新模型名稱。',
+                429: '已達 AI 服務的使用限制。請確認額度或稍後重試。'
+            };
+            throw new Error(messagesByStatus[response.status] || 'AI 服務暫時無法回應（HTTP ' + response.status + '）。');
         }
-
-        // 4. 抓取最後一次的 AI 回應
-        const lastAiMsgObj = chatHistory[chatHistory.length - 1]; 
-        let lastAiText = lastAiMsgObj.content || (lastAiMsgObj.parts && lastAiMsgObj.parts[0].text);
-
-        // 【新增】精準擷取最後的狀態列數值 XML，並塞入背景設定中
-        const statusMatch = lastAiText.match(/<Status_?Bar[^>]*>([\s\S]*?)(?:<\/Status_?Bar>|$)/i);
-        let lastStatusBarXML = statusMatch ? `<Status_Bar>\n${statusMatch[1].trim()}\n</Status_Bar>` : "";
-
-        // 3. 更新角色設定檔 (運用 split 分離舊的摘要，確保不會無限疊加)
-        characterProfile = characterProfile.split('\n\n【世界線收束：前情提要】')[0];
-        characterProfile += `\n\n【世界線收束：前情提要】\n${summaryText}\n\n【收束斷點：當前狀態與時間】\n(※ 請DM嚴格接續以下時間點與各項數值，作為下一段劇情的起點)\n${lastStatusBarXML}`;
-
-        // 5. 徹底重置陣列，釋放記憶體
-        if (apiConfig.type === 'openai') {
-            chatHistory = [
-                { role: "system", content: SYSTEM_PROMPT },
-                { role: "user", content: characterProfile },
-                { role: "assistant", content: lastAiText }
-            ];
-        } else {
-            chatHistory = [
-                { role: "user", parts: [{ text: characterProfile }] },
-                { role: "model", parts: [{ text: lastAiText }] }
-            ];
+        const data = await response.json();
+        const text = isGemini
+            ? data.candidates?.[0]?.content?.parts?.filter(part => !part.thought && typeof part.text === 'string')
+                .map(part => part.text).join('\n')
+            : data.choices?.[0]?.message?.content;
+        if (typeof text !== 'string' || !text.trim()) {
+            throw new Error('AI 服務沒有回傳可用文字。可以重試或調整行動。');
         }
-
-        // 6. 清空畫面，印出精美的新篇章宣告
-        const container = document.getElementById('story-inner-wrapper');
-        container.innerHTML = ''; 
-        // 【新增】連同狀態欄的舊歷史一起清空，準備迎接搬移過去的最新狀態
-        document.getElementById('status-card-wrapper').innerHTML = ''; 
-
-        const summaryDiv = document.createElement('div');
-        summaryDiv.className = 'story-paragraph';
-        summaryDiv.style.color = 'var(--gold-accent)';
-        summaryDiv.style.border = '1px solid var(--gold-accent)';
-        summaryDiv.style.padding = '30px';
-        summaryDiv.style.borderRadius = '4px';
-        summaryDiv.style.backgroundColor = 'rgba(194, 163, 112, 0.05)';
-        summaryDiv.style.marginTop = '20px';
-        summaryDiv.innerHTML = `<h3 style="text-align:center; margin-bottom:20px; font-weight:600; letter-spacing:0.2em;">✦ 世界線收束 ‧ 記憶封存 ✦</h3><div style="font-size: 16px; line-height: 2.0;">${summaryText.replace(/\n/g, '<br>')}</div>`;
-        container.appendChild(summaryDiv);
-
-        // 7. 重新印出上一回合的結尾，此時 renderUIFromXML 會自動把狀態欄也完美畫上去！
-        renderUIFromXML(lastAiText, true);
-        
-        // 【新增】解除按鈕發光與重置提醒狀態
-        memoryReminderShown = false;
-        document.getElementById('btn-compress').classList.remove('btn-reminder');
-        
-        alert("打包完成！過往記憶與狀態已成功搬移至新篇章！");
-
-    } catch (error) {
-        console.error(error);
-        alert("打包失敗，請檢查網路或 API 額度。\n錯誤：" + error.message);
+        return text.trim();
     } finally {
-        document.getElementById('loading-modal').style.display = 'none';
-        loadingText.innerText = origText;
+        clearTimeout(timer);
     }
 }
 
-/* ================= 初始化與事件綁定 ================= */
+function requestError(error) {
+    if (error.name === 'AbortError') return '已取消。';
+    if (error.name === 'TimeoutError') return '回應逾時。';
+    if (error instanceof TypeError || error instanceof SyntaxError) return '無法取得有效回應。請檢查網路或稍後重試。';
+    return error.message;
+}
+
+async function runTurn(request) {
+    if (activeRequest) return;
+    retryAction = request;
+    if (!apiConfig.key) {
+        showFeedback('請設定 API 才能繼續。', { retry: true, settings: true });
+        updateControls();
+        return openApiModal();
+    }
+    const controller = new AbortController();
+    activeRequest = controller;
+    showFeedback(request.opening ? '正在生成開場…' : '正在接續劇情…', { cancel: true });
+    updateControls();
+
+    try {
+        const { instruction, messages } = gameContext(request);
+        const response = await requestModel(messages, instruction, controller);
+        if (activeRequest !== controller) return;
+        if (controller.signal.aborted) throw controller.signal.reason;
+        const parsed = parseTurn(response);
+        if (!parsed.narrative) throw new Error('AI 回覆缺少正文，請重試。');
+
+        const turn = { action: request.action, response };
+        game.turns.push(turn);
+        retryAction = null;
+        if (request.custom && $('custom-action-input').value.trim() === request.action) {
+            $('custom-action-input').value = '';
+        }
+        if (request.opening) isDeckCollapsed = true;
+        toggleGameTab('story');
+        const chapter = renderTurn(turn, parsed, game.turns.length);
+        renderChoices(parsed.choices);
+        showFeedback(parsed.choices.length ? '' : '這回合沒有預設選項，可用自訂行動繼續。');
+        scrollToTurn(chapter);
+    } catch (error) {
+        if (activeRequest === controller) {
+            showFeedback(requestError(error), { retry: true, settings: true });
+        }
+    } finally {
+        if (activeRequest === controller) {
+            activeRequest = null;
+            updateControls();
+        }
+    }
+}
+
+async function compressMemory() {
+    const end = game.turns.length - RECENT_TURNS;
+    if (activeRequest || retryAction || end <= game.summarizedTurns) return;
+    if (!apiConfig.key) return openApiModal();
+
+    const controller = new AbortController();
+    activeRequest = controller;
+    showFeedback('正在精煉先前回合…', { cancel: true });
+    updateControls();
+
+    try {
+        const transcript = game.turns.slice(game.summarizedTurns, end).map((turn, index) => {
+            const { narrative } = parseTurn(turn.response, true);
+            return [
+                '第 ' + (game.summarizedTurns + index + 1) + ' 回合',
+                turn.action ? '玩家行動：' + turn.action : '',
+                narrative
+            ].filter(Boolean).join('\n');
+        }).join('\n\n');
+        let summary = game.summary;
+        // 分批摘要，避免直接截斷早期劇情或讓單一請求持續增長。
+        for (let start = 0; start < transcript.length;) {
+            let end = Math.min(start + 12000, transcript.length);
+            const breakAt = transcript.lastIndexOf('\n', end);
+            if (end < transcript.length && breakAt > start + 8000) end = breakAt + 1;
+            const prompt = '【既有摘要】\n' + (summary || '無') + '\n\n【新增劇情】\n' + transcript.slice(start, end);
+            summary = await requestModel([{ role: 'user', content: prompt }],
+                '以繁體中文輸出約 500–900 字的連續故事摘要，保留關鍵事件、人物原名與立場、關係變化、承諾、未解線索和時間順序。將既有摘要與新增劇情合併。', controller);
+            if (activeRequest !== controller) return;
+            if (controller.signal.aborted) throw controller.signal.reason;
+            start = end;
+        }
+        game.summary = summary;
+        game.summarizedTurns = end;
+        showFeedback('記憶已精煉。可繼續遊玩或儲存進度。');
+    } catch (error) {
+        if (activeRequest === controller) showFeedback('精煉未完成。' + requestError(error), { settings: true });
+    } finally {
+        if (activeRequest === controller) {
+            activeRequest = null;
+            updateControls();
+        }
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     createGalaxy();
-    
-    // 讀取主題偏好 (防呆保護)
-    const savedTheme = localStorage.getItem('aboTheme');
-    if(savedTheme === 'light') {
-        isLightMode = true;
-        document.body.classList.add('light-mode');
-        const btn1 = document.getElementById('theme-toggle-btn');
-        const btn2 = document.getElementById('theme-toggle-btn-2');
-        const btn3 = document.getElementById('theme-toggle-btn-3');
-        if (btn1) btn1.innerText = '🌙 深色模式';
-        if (btn2) btn2.innerText = '🌙 深色模式';
-        if (btn3) btn3.innerText = '🌙 深色模式';
+    try {
+        if (localStorage.getItem('aboTheme') === 'light') toggleTheme();
+    } catch { /* 使用預設主題 */ }
+    const saved = readStorage('aboApiConfig', null);
+    if ((saved?.type === 'gemini' || saved?.type === 'openai') && typeof saved.key === 'string') {
+        apiConfig = {
+            type: saved.type, key: saved.key, model: saved.model || DEFAULT_MODELS[saved.type],
+            remember: true
+        };
     }
-    
-    const saved = localStorage.getItem('aboApiConfig');
-    if (saved) {
-        apiConfig = JSON.parse(saved);
-        if (apiConfig.type === 'gemini') document.getElementById('api-type').value = 'gemini';
-        else document.getElementById('api-type').value = apiConfig.type;
-        document.getElementById('api-key').value = apiConfig.key;
-    }
+    $('api-type').addEventListener('change', event => {
+        $('api-model').value = DEFAULT_MODELS[event.target.value];
+        $('api-key').value = event.target.value === apiConfig.type ? apiConfig.key : '';
+    });
+    handleGender2Change();
 });
 </script>
 </body>
