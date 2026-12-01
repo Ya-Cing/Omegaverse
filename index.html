@@ -8,26 +8,32 @@
     <style>
         /* ================= 預設深色主題變數 ================= */
         :root {
-            --bg-color: #0a0a0c;
-            --surface-color: #16161a;
-            --text-primary: #e0e0e0;
-            --text-secondary: #9e9e9e;
-            --accent-color: #8a0303;
-            --gold-accent: #c2a370;
-            --border-color: #333333;
-            --deck-header-bg: #111115;
+            color-scheme: dark;
+            --button-bg: #91334b;
+            --button-hover: #a54159;
+            --bg-color: #0a0e16;
+            --surface-color: #18212f;
+            --text-primary: #f5f7fc;
+            --text-secondary: #cbd5e4;
+            --accent-color: #ffabae;
+            --gold-accent: #f2ce8d;
+            --border-color: #758399;
+            --deck-header-bg: #202c3e;
             --font-main: 'GenWanMin', '源雲明體', 'Noto Serif TC', serif;
             --bg-pattern: radial-gradient(rgba(138, 3, 3, 0.1) 1px, transparent 1px);
         }
 
         /* ================= 淺色主題變數 (動態切換) ================= */
         body.light-mode {
+            color-scheme: light;
+            --button-bg: #a31515;
+            --button-hover: #8b1212;
             --bg-color: #f7f7f8;
             --surface-color: #ffffff;
             --text-primary: #1a1a1a;
             --text-secondary: #555555;
             --accent-color: #a31515;
-            --gold-accent: #a67c40;
+            --gold-accent: #765122;
             --border-color: #d1d1d1;
             --deck-header-bg: #eaeaea;
             --bg-pattern: radial-gradient(rgba(163, 21, 21, 0.08) 1px, transparent 1px);
@@ -93,6 +99,29 @@
             letter-spacing: .13em;
         }
         .intro-text:hover, .intro-text:focus-visible { background: #473540; }
+        #intro-theme-toggle {
+            position: absolute;
+            top: max(16px, env(safe-area-inset-top));
+            right: max(16px, env(safe-area-inset-right));
+            font-size: 14px; letter-spacing: .03em;
+        }
+        .light-mode #intro-screen { background: #f8eed9; }
+        .light-mode #intro-screen::before {
+            filter: grayscale(.52) sepia(.32) brightness(1.42);
+        }
+        .light-mode #intro-screen::after {
+            content: ""; position: absolute; inset: 0; z-index: -1;
+            background: linear-gradient(160deg, #fff4dcdd, #f4e2cf87 60%, #ffe8cb32);
+            pointer-events: none;
+        }
+        .light-mode .intro-cover {
+            color: #30221e;
+            text-shadow: 0 2px 18px #fff4e2;
+            background: radial-gradient(ellipse at center, #fff7e8ef 30%, transparent 74%);
+        }
+        .light-mode .intro-text { color: #372520; background: #fff7e7; border-color: #89694f; }
+        .light-mode .intro-text:hover, .light-mode .intro-text:focus-visible { background: #f0dfc5; }
+        .intro-text:focus-visible { outline-color: currentColor; outline-offset: 4px; }
         .story-draft { white-space: pre-wrap; }
         @media (prefers-reduced-motion: reduce) { #intro-screen::before { animation: none; } }
 
@@ -210,6 +239,7 @@
             background: none; border: 1px solid var(--text-secondary); color: var(--text-secondary);
             padding: 6px 15px; border-radius: 4px; font-family: var(--font-main); font-size: 14px; cursor: pointer; transition: all 0.3s;
         }
+        body:not(.light-mode) .nav-tab-btn.active { background: #303e55; }
         .nav-tab-btn.active { border-color: var(--gold-accent); color: var(--gold-accent); font-weight: 600;}
 
         /* ================= 表單元件 ================= */
@@ -225,16 +255,17 @@
             width: 100%; padding: 15px; background: var(--bg-color); border: 1px solid var(--border-color);
             color: var(--text-primary); font-family: var(--font-main); outline: none; border-radius: 4px; transition: border-color 0.3s; font-size: 16px;
         }
+        input::placeholder, textarea::placeholder { color: var(--text-secondary); opacity: 1; }
         input:focus, select:focus, textarea:focus { border-color: var(--accent-color); }
         
         .btn {
-            width: 100%; padding: 18px; background: var(--accent-color); color: #fff;
+            width: 100%; padding: 18px; background: var(--button-bg); color: #fff;
             border: none; border-radius: 4px; font-family: var(--font-main); font-size: 18px;
             cursor: pointer; letter-spacing: 0.1em; transition: all 0.3s; margin-top: 15px;
         }
-        .btn:hover { opacity: 0.8; box-shadow: 0 0 15px rgba(163, 21, 21, 0.5); }
+        .btn:hover { background: var(--button-hover); box-shadow: 0 0 15px rgba(163, 21, 21, 0.5); }
         .btn-outline { background: transparent; border: 1px solid var(--text-secondary); color: var(--text-secondary); }
-        .btn-outline:hover { border-color: var(--gold-accent); color: var(--gold-accent); }
+        .btn-outline:hover { background: var(--surface-color); border-color: var(--gold-accent); color: var(--gold-accent); }
 
         /* ================= 彈窗設定 (Modal) ================= */
         .modal-overlay {
@@ -352,6 +383,7 @@
 
     <!-- 開場 -->
     <div id="intro-screen" class="screen active">
+        <button type="button" class="intro-text" id="intro-theme-toggle" data-theme-toggle onclick="toggleTheme()">切換淺色模式</button>
         <div class="intro-cover">
             <h1>迴聲共鳴</h1>
             <button type="button" class="intro-text" onclick="enterLobby()">進入世界</button>
@@ -362,7 +394,7 @@
     <div id="lobby-screen" class="screen">
         <div class="nav-bar" style="position: absolute; top:0; background: transparent; border:none; box-shadow:none;">
             <div class="nav-left">
-                <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn">☀️ 淺色模式</button>
+                <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn" data-theme-toggle>☀️ 淺色模式</button>
             </div>
             <div class="nav-right">
                 <button class="action-text-btn bgm-toggle-btn" onclick="toggleBGM()">🎵 音樂：OFF</button>
@@ -441,7 +473,7 @@
                 <button class="action-text-btn" onclick="switchScreen('lobby-screen')">← 返回大廳</button>
             </div>
             <div class="nav-right">
-                <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn-2">☀️ 淺色模式</button>
+                <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn-2" data-theme-toggle>☀️ 淺色模式</button>
             </div>
         </div>
         <div class="content-area">
@@ -523,7 +555,7 @@
                 <button class="action-text-btn" id="btn-save" onclick="saveGameProgress()">儲存</button>
                 <button class="action-text-btn" id="btn-compress" onclick="compressMemory()" title="摘要舊回合，保留可回看的劇情">精煉記憶</button>
                 <button class="action-text-btn" id="btn-memory" onclick="openMemoryEditor()">編輯記憶</button>
-                <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn-3">☀️ 淺色模式</button>
+                <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn-3" data-theme-toggle>☀️ 淺色模式</button>
             </div>
             <div class="nav-center">
                 <button class="nav-tab-btn active" id="tab-story" onclick="toggleGameTab('story')">劇情</button>
@@ -581,21 +613,12 @@ let isBgmPlaying = false;
 const bgm = document.getElementById('lobby-bgm');
 
 function toggleTheme() {
-    const body = document.body;
     isLightMode = !isLightMode;
-    const btnText = isLightMode ? '🌙 深色模式' : '☀️ 淺色模式';
-    
-    if(isLightMode) body.classList.add('light-mode');
-    else body.classList.remove('light-mode');
-    
-    const btn1 = document.getElementById('theme-toggle-btn');
-    const btn2 = document.getElementById('theme-toggle-btn-2');
-    const btn3 = document.getElementById('theme-toggle-btn-3');
-    
-    if(btn1) btn1.innerText = btnText;
-    if(btn2) btn2.innerText = btnText;
-    if(btn3) btn3.innerText = btnText; 
-    
+    document.body.classList.toggle('light-mode', isLightMode);
+    const label = isLightMode ? '切換深色模式' : '切換淺色模式';
+    document.querySelectorAll('[data-theme-toggle]').forEach(button => {
+        button.textContent = label;
+    });
     try { localStorage.setItem('aboTheme', isLightMode ? 'light' : 'dark'); } catch { /* 本次仍可切換主題 */ }
 }
 
@@ -708,8 +731,8 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 延續最近的場景、關係、承諾、線索和未解事件。用玩家的選擇推動至少一個具體變化。時間依行動合理前進。信息素可影響氛圍和角色感受，但角色保有自主選擇。親密橋段只涉及自願的成年人，使用含蓄敘事。
 正文約 800-1000 字，重要轉折可適度延長。避免反覆使用相同感官描述。四個選項應當下可做，且有不同目的或代價。不要替玩家預告結果。
 只輸出以下區塊。每個狀態欄位各佔一行。
-四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0與總分。初始值為 50。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
-關係流轉描述彼此目前的相處方式，以及這回合是否有自然的轉折。心聲用該 NPC 的語氣寫一至兩句，保持其知情範圍，避免變成玩家角色的想法。
+四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0 / 總分。初始值為 50。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
+關係流轉描述彼此目前的相處方式，以及這回合是否有自然的轉折。心聲用該 NPC 的語氣寫一至兩句，保持其知情範圍，避免變成玩家角色的想法，依據目前劇情隨機生成。
 
 <Status_Bar>
 地點：當前地點
