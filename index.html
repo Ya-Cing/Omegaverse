@@ -460,6 +460,28 @@
         @media (max-height: 560px) {
             .ornate-box { --corner-leaf-width: clamp(52px, 8vw, 78px); }
         }
+            #api-modal .modal-content, #memory-dialog { overflow: hidden; }
+        #api-modal .modal-content { display: flex; flex-direction: column; }
+        #api-modal .modal-body, #memory-dialog > form {
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+            padding-inline: 3px 8px;
+        }
+        #memory-dialog {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+            max-height: min(90dvh, calc(100dvh - 24px));
+        }
+        #memory-dialog > .close-btn { width: 44px; height: 44px; }
+        #memory-dialog > .close-btn:focus-visible {
+            outline: 2px solid var(--gold-accent);
+            outline-offset: 2px;
+        }
+        #memory-dialog[open] { display: flex; flex-direction: column; }
     </style>
 </head>
 <body>
@@ -506,6 +528,7 @@
     <div id="api-modal" class="modal-overlay">
         <div class="modal-content ornate-box">
             <button type="button" class="close-btn" aria-label="關閉視窗" onclick="closeApiModal()">×</button>
+            <div class="modal-body" tabindex="0" role="region" aria-label="神經網路設定內容">
             <h2 style="border:none; margin-top:0;">神經網路設定</h2>
             <div class="form-group">
                 <label for="api-type">AI 服務</label>
@@ -529,10 +552,13 @@
             <button type="button" class="btn btn-outline" id="api-test-gemini" onclick="testGeminiModel()">測試 Gemini 模型</button>
             <p class="api-hint" id="api-test-result" role="status"></p>
             <button class="btn" onclick="saveApiConfig()">儲存設定</button>
+            </div>
         </div>
     </div>
 
     <dialog id="memory-dialog" class="ornate-box" aria-labelledby="memory-label">
+        <button type="button" class="close-btn" aria-label="關閉記憶編輯"
+        onclick="this.closest('dialog').close()">×</button>
         <form id="memory-form" onsubmit="applyMemoryEdit(event)">
             <h2 id="memory-label">編輯長期記憶</h2>
             <label for="memory-text">精煉摘要</label>
@@ -839,7 +865,7 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 延續最近的場景、關係、承諾、線索和未解事件。用玩家的選擇推動至少一個具體變化。時間依行動合理前進。信息素可影響氛圍和角色感受，但角色保有自主選擇。親密橋段只涉及自願的成年人，使用含蓄敘事。
 正文約 800-1000 字，重要轉折可適度延長。避免反覆使用相同感官描述。四個選項應當下可做，且有不同目的或代價。不要替玩家預告結果。
 只輸出以下區塊。每個狀態欄位各佔一行。
-四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0 / 總分。初始值為 50。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
+四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0 / 總分(不用單位)。初始值為 50，最高 100。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
 關係流轉描述彼此目前的相處方式，以及這回合是否有自然的轉折。心聲用該 NPC 的語氣寫一至兩句，保持其知情範圍，避免變成玩家角色的想法，依據目前劇情隨機生成。
 
 <Status_Bar>
@@ -849,8 +875,8 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 關係進展：本回合可觀察的變化
 眼前局勢：下一步要面對的事
 
-信任值：主要NPC完整姓名｜本回合變動量 / 總分
-佔有慾：主要NPC完整姓名｜本回合變動量 / 總分
+信任值：主要NPC完整姓名｜本回合變動量 / 總分(不用單位)
+佔有慾：主要NPC完整姓名｜本回合變動量 / 總分(不用單位)
 關係流轉：主要NPC完整姓名｜當前關係與本回合轉折
 他的心聲：主要NPC完整姓名｜角色內心的一至兩句話
 
@@ -869,7 +895,7 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 </Continuity>`;
 
 function createGame(profile = '') {
-    return { id: null, profile, turns: [], summary: '', summarizedTurns: 0, name: '', continuity: '', status: [] };
+    return { id: null, refinement: null, profile, turns: [], summary: '', summarizedTurns: 0, name: '', continuity: '', status: [] };
 }
 
 function openMemoryEditor() {
@@ -888,7 +914,7 @@ function applyMemoryEdit(event) {
     game.summary = $('memory-text').value.trim();
     if (!game.summary) game.summarizedTurns = 0;
     $('memory-dialog').close();
-    renderLegacyRecap();
+    renderRecap();
     updateControls();
     if (!retryAction) showFeedback('長期記憶已更新。');
 }
@@ -920,22 +946,43 @@ function saveGameProgress() {
 
     const saves = getSaves();
     const sameSlot = name === game.name ? saves.findIndex(save => save.id === game.id) : -1;
-    const snapshot = {
-        id: sameSlot >= 0 ? game.id : globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
-        name,
-        timestamp: new Date().toLocaleString(),
-        profile: game.profile,
-        turns: game.turns,
-        summary: game.summary,
-        summarizedTurns: game.summarizedTurns
-    };
+    const snapshot = createSaveSnapshot(
+        name, sameSlot >= 0 ? game.id : null, game.id && name === game.name ? game.refinement : null
+    );
     if (sameSlot >= 0) saves.splice(sameSlot, 1);
     saves.push(snapshot);
     if (writeSaves(saves)) {
         game.id = snapshot.id;
         game.name = name;
+        game.refinement = snapshot.refinement;
         if (!retryAction) showFeedback('進度已儲存。');
     }
+}
+
+function createSaveSnapshot(name, id, refinement, summary = game.summary, summarizedTurns = game.summarizedTurns) {
+    return {
+        id: id ?? globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
+        name,
+        timestamp: new Date().toLocaleString(),
+        profile: game.profile,
+        turns: game.turns,
+        summary,
+        summarizedTurns,
+        refinement
+    };
+}
+
+function nextRefinement(baseName, saves) {
+    const prefix = baseName + '-';
+    let sequence = game.refinement?.sequence || 0;
+    for (const save of saves) {
+        if (typeof save.name !== 'string' || !save.name.startsWith(prefix)) continue;
+        const suffix = save.name.slice(prefix.length);
+        if (/^[1-9][0-9]*$/.test(suffix) && Number(suffix) < Number.MAX_SAFE_INTEGER) {
+            sequence = Math.max(sequence, Number(suffix));
+        }
+    }
+    return { baseName, sequence: sequence + 1 };
 }
 
 function renderSaveList() {
@@ -990,6 +1037,10 @@ function loadGame(id) {
     const loaded = createGame(originalProfile.split('\n\n請根據此角色卡，創造')[0]);
     loaded.id = save.id;
     loaded.name = typeof save.name === 'string' ? save.name : '';
+    if (typeof save.refinement?.baseName === 'string' && save.refinement.baseName.trim()
+        && Number.isSafeInteger(save.refinement.sequence) && save.refinement.sequence > 0) {
+        loaded.refinement = save.refinement;
+    }
     loaded.turns = Array.isArray(save.turns)
         ? save.turns.filter(turn => typeof turn?.response === 'string' && turn.response.trim()).map(turn => ({
             action: typeof turn.action === 'string' ? turn.action : '',
@@ -1114,7 +1165,7 @@ function openGame(loaded) {
     toggleGameTab('story');
     switchScreen('game-screen');
 
-    renderLegacyRecap();
+    renderRecap();
     let latest;
     let latestChoices = [];
     for (const [index, turn] of game.turns.entries()) {
@@ -1124,12 +1175,22 @@ function openGame(loaded) {
     }
     renderChoices(latestChoices);
     updateControls();
-    scrollToTurn(latest);
+    scrollToTurn(game.refinement && game.summary ? null : latest);
 }
 
-function renderLegacyRecap() {
+function renderRecap() {
     $('legacy-recap')?.remove();
-    if (!game.summary || game.summarizedTurns) return;
+    if (!game.summary || (game.summarizedTurns && !game.refinement)) return;
+    if (game.refinement) {
+        const recap = makeElement('article', 'story-turn');
+        recap.id = 'legacy-recap';
+        recap.append(makeElement('h2', 'turn-title', '前情提要'));
+        for (const paragraph of game.summary.split('\n')) {
+            if (paragraph.trim()) recap.append(makeElement('p', 'story-paragraph', paragraph.trim()));
+        }
+        $('story-inner-wrapper').prepend(recap);
+        return;
+    }
     const recap = makeElement('details', 'status-card');
     recap.id = 'legacy-recap';
     recap.append(makeElement('summary', '', '前情提要'), makeElement('p', 'player-action', game.summary));
@@ -1477,6 +1538,10 @@ async function compressMemory() {
     if (activeRequest || retryAction || end <= game.summarizedTurns) return;
     if (!apiConfig.key) return openApiModal();
 
+    const baseName = game.refinement?.baseName || game.name
+        || prompt('精煉存檔的基礎名稱', new Date().toLocaleString())?.trim();
+    if (!baseName) return;
+
     const controller = new AbortController();
     activeRequest = controller;
     showFeedback('正在精煉先前回合…', { cancel: true });
@@ -1505,10 +1570,25 @@ async function compressMemory() {
             if (controller.signal.aborted) throw controller.signal.reason;
             start = end;
         }
+        summary = summary.trim();
+        if (!summary) throw new Error('模型未回傳摘要。');
+        const saves = getSaves();
+        const refinement = nextRefinement(baseName, saves);
+        const name = baseName + '-' + refinement.sequence;
+        const snapshot = createSaveSnapshot(name, null, refinement, summary, end);
+        if (!writeSaves([...saves, snapshot])) {
+            showFeedback('精煉存檔寫入失敗，可再次精煉。');
+            return;
+        }
+        game.id = snapshot.id;
+        game.name = snapshot.name;
+        game.refinement = refinement;
         game.summary = summary;
         game.summarizedTurns = end;
-        renderLegacyRecap();
-        showFeedback('記憶已精煉。可編輯摘要或儲存進度。');
+        renderRecap();
+        toggleGameTab('story');
+        scrollToTurn(null);
+        showFeedback('記憶已精煉，已另存為「' + name + '」。');
     } catch (error) {
         if (activeRequest === controller) showFeedback('精煉未完成。' + requestError(error), { settings: true });
     } finally {
