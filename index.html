@@ -296,6 +296,10 @@
             border-left: 3px solid var(--accent-color); border-radius: 4px;
             padding: 14px 20px; margin-bottom: 16px; overflow-wrap: anywhere;
         }
+        #memory-dialog { width: min(620px, calc(100% - 24px)); max-height: 90dvh; overflow: auto; background: var(--surface-color); color: var(--text-primary); }
+        #memory-dialog::backdrop { background: rgb(0 0 0 / .65); }
+        #memory-text { resize: vertical; max-height: 50dvh; }
+        .status-item > span { white-space: pre-wrap; }
         .status-card summary { cursor: pointer; color: var(--gold-accent); }
         .status-item { display: grid; grid-template-columns: minmax(5em, 8em) 1fr; gap: 10px; }
         .status-item .label { color: var(--text-secondary); }
@@ -386,7 +390,9 @@
             </div>
             <div class="form-group">
                 <label for="api-model">模型名稱</label>
-                <input type="text" id="api-model" spellcheck="false">
+                <input type="text" id="api-model" spellcheck="false" autocomplete="off">
+                <label for="api-model-preset">常用模型</label>
+                <select id="api-model-preset"></select>
             </div>
             <div class="form-group">
                 <label for="api-key">API Key</label>
@@ -394,9 +400,25 @@
                 <label class="api-remember"><input type="checkbox" id="api-remember">在此瀏覽器記住密鑰</label>
                 <p class="api-hint">遊玩時，角色卡與接續劇情所需的紀錄會傳給所選 AI 服務。共用裝置請勿儲存密鑰。</p>
             </div>
+            <button type="button" class="btn btn-outline" id="api-test-gemini" onclick="testGeminiModel()">測試 Gemini 模型</button>
+            <p class="api-hint" id="api-test-result" role="status"></p>
             <button class="btn" onclick="saveApiConfig()">儲存設定</button>
         </div>
     </div>
+
+    <dialog id="memory-dialog" class="ornate-box" aria-labelledby="memory-label">
+        <form id="memory-form" onsubmit="applyMemoryEdit(event)">
+            <h2 id="memory-label">編輯長期記憶</h2>
+            <label for="memory-text">精煉摘要</label>
+            <textarea id="memory-text" rows="10"></textarea>
+            <p class="api-hint" id="memory-range"></p>
+            <p class="api-hint">套用後，後續劇情與精煉會使用這份摘要。按「儲存」可將修改寫入存檔。</p>
+            <div class="save-item-actions">
+                <button type="button" class="nav-tab-btn" onclick="$('memory-dialog').close()">取消</button>
+                <button type="submit" class="nav-tab-btn">套用修改</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- 讀取存檔視窗 -->
     <div id="load-modal" class="modal-overlay">
@@ -496,8 +518,8 @@
         <div class="nav-bar">
             <div class="nav-left">
                 <button class="action-text-btn" id="btn-save" onclick="saveGameProgress()">儲存</button>
-                <!-- 【新增】記憶打包按鈕 -->
                 <button class="action-text-btn" id="btn-compress" onclick="compressMemory()" title="摘要舊回合，保留可回看的劇情">精煉記憶</button>
+                <button class="action-text-btn" id="btn-memory" onclick="openMemoryEditor()">編輯記憶</button>
                 <button class="action-text-btn" onclick="toggleTheme()" id="theme-toggle-btn-3">☀️ 淺色模式</button>
             </div>
             <div class="nav-center">
@@ -620,10 +642,9 @@ function createGalaxy() {
     }
 }
 
-// 使用者點擊銀河後觸發 (解決瀏覽器自動播放限制)
+// 音樂由大廳與遊戲畫面的按鈕手動開啟。
 function enterLobby() { 
     switchScreen('lobby-screen'); 
-    if(!isBgmPlaying) toggleBGM(); 
 }
 
 function switchScreen(screenId) {
@@ -632,7 +653,9 @@ function switchScreen(screenId) {
 }
 function openApiModal() {
     $('api-type').value = apiConfig.type;
+    $('api-test-result').textContent = '';
     $('api-model').value = apiConfig.model;
+    renderModelPresets();
     $('api-key').value = apiConfig.key;
     $('api-remember').checked = apiConfig.remember;
     $('api-modal').classList.add('active');
@@ -660,7 +683,30 @@ function handleGender2Change() {
 
 // 存檔使用通用回合格式，送出時才轉成各家 API 的格式。
 const $ = id => document.getElementById(id);
-const DEFAULT_MODELS = { gemini: 'gemini-3.8-flash', openai: 'gpt-4o' };
+const MODEL_PRESETS = {
+    gemini: [
+        ['gemini-3.8-flash', 'Gemini 3.8 Flash'],
+        ['gemini-3.6-flash', 'Gemini 3.6 Flash'],
+        ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite']
+    ],
+    openai: [
+        ['gpt-6.2-sol', 'GPT-6.2 Sol'],
+        ['gpt-6.2-astra', 'GPT-6.2 Astra'],
+        ['gpt-6-luna', 'GPT-6 Luna'],
+        ['gpt-5.6-sol', 'GPT-5.6 Sol']
+    ]
+};
+const DEFAULT_MODELS = { gemini: MODEL_PRESETS.gemini[0][0], openai: MODEL_PRESETS.openai[0][0] };
+
+function renderModelPresets() {
+    const select = $('api-model-preset');
+    const presets = MODEL_PRESETS[$('api-type').value];
+    $('api-test-gemini').hidden = $('api-type').value !== 'gemini';
+    select.replaceChildren(new Option('選擇常用模型或自行輸入', ''),
+        ...presets.map(([id, label]) => new Option(label, id)));
+    select.value = presets.some(([id]) => id === $('api-model').value) ? $('api-model').value : '';
+}
+
 const RECENT_TURNS = 4;
 let apiConfig = { type: 'gemini', model: DEFAULT_MODELS.gemini, key: '', remember: false };
 let game = createGame();
@@ -697,6 +743,27 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 
 function createGame(profile = '') {
     return { id: null, profile, turns: [], summary: '', summarizedTurns: 0, name: '', continuity: '', status: [] };
+}
+
+function openMemoryEditor() {
+    if (activeRequest || !game.turns.length) return;
+    $('memory-text').value = game.summary;
+    $('memory-range').textContent = game.summarizedTurns
+        ? '已精煉到第 ' + game.summarizedTurns + ' 回合。清空摘要會重設精煉進度。'
+        : '可補寫需要跨回合保留的人物、承諾與線索。';
+    $('memory-dialog').showModal();
+    $('memory-text').focus();
+}
+
+function applyMemoryEdit(event) {
+    event.preventDefault();
+    if (activeRequest) return;
+    game.summary = $('memory-text').value.trim();
+    if (!game.summary) game.summarizedTurns = 0;
+    $('memory-dialog').close();
+    renderLegacyRecap();
+    updateControls();
+    if (!retryAction) showFeedback('長期記憶已更新。');
 }
 
 function readStorage(key, fallback) {
@@ -799,7 +866,8 @@ function loadGame(id) {
     loaded.turns = Array.isArray(save.turns)
         ? save.turns.filter(turn => typeof turn?.response === 'string' && turn.response.trim()).map(turn => ({
             action: typeof turn.action === 'string' ? turn.action : '',
-            response: turn.response
+            response: turn.response,
+            sceneStatus: Array.isArray(turn.sceneStatus) ? turn.sceneStatus : undefined
         }))
         : readLegacyTurns(save.chatHistory);
     loaded.summary = typeof save.summary === 'string' ? save.summary
@@ -816,6 +884,30 @@ function loadGame(id) {
     } else {
         retryAction = { action: '', opening: true };
         showFeedback('這個世界還沒有開場。選擇重試以產生開場。', { retry: true, settings: !apiConfig.key });
+    }
+}
+
+async function testGeminiModel() {
+    const button = $('api-test-gemini');
+    const result = $('api-test-result');
+    const model = $('api-model').value.trim();
+    const key = $('api-key').value.trim();
+    if (button.disabled || $('api-type').value !== 'gemini') return;
+    if (!key || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/.test(model)) {
+        result.textContent = '請輸入 Gemini API Key 與有效的模型名稱。';
+        return;
+    }
+
+    button.disabled = true;
+    result.textContent = '正在測試 ' + model + '…';
+    try {
+        await requestModel([{ role: 'user', content: '請只回覆 OK。' }],
+            '這是一筆 API 連線測試。', new AbortController(), { type: 'gemini', model, key });
+        result.textContent = model + ' 已成功回傳文字，可以用來接續劇情。';
+    } catch (error) {
+        result.textContent = model + ' 測試失敗。' + requestError(error);
+    } finally {
+        button.disabled = false;
     }
 }
 
@@ -895,11 +987,7 @@ function openGame(loaded) {
     toggleGameTab('story');
     switchScreen('game-screen');
 
-    if (game.summary && !game.summarizedTurns) {
-        const recap = makeElement('details', 'status-card');
-        recap.append(makeElement('summary', '', '前情提要'), makeElement('p', 'player-action', game.summary));
-        $('story-inner-wrapper').append(recap);
-    }
+    renderLegacyRecap();
     let latest;
     let latestChoices = [];
     for (const [index, turn] of game.turns.entries()) {
@@ -910,6 +998,15 @@ function openGame(loaded) {
     renderChoices(latestChoices);
     updateControls();
     scrollToTurn(latest);
+}
+
+function renderLegacyRecap() {
+    $('legacy-recap')?.remove();
+    if (!game.summary || game.summarizedTurns) return;
+    const recap = makeElement('details', 'status-card');
+    recap.id = 'legacy-recap';
+    recap.append(makeElement('summary', '', '前情提要'), makeElement('p', 'player-action', game.summary));
+    $('story-inner-wrapper').prepend(recap);
 }
 
 function exitGame() {
@@ -954,6 +1051,7 @@ function updateControls() {
     $('custom-action-btn').disabled = busy;
     $('options-container').querySelectorAll('button').forEach(button => { button.disabled = busy; });
     $('btn-save').disabled = busy || !hasTurns;
+    $('btn-memory').disabled = busy || !hasTurns;
     $('btn-compress').disabled = busy || Boolean(retryAction) || game.turns.length - game.summarizedTurns <= RECENT_TURNS;
 }
 
@@ -967,9 +1065,15 @@ function parseTurn(text, legacy = false) {
     const choices = Array.from((legacy && !choiceText ? clean : choiceText)
         .matchAll(/<Option\b[^>]*>([\s\S]*?)<\/Option\s*>/gi), match =>
             match[1].trim().replace(/^[A-D][.、:：]\s*/i, '' ));
-    const status = statusText.split('\n').map(line => line.trim().replace(/^[-#]\s+/, '').replace(/\*\*/g, ''))
-        .map(line => line.match(/^([^:：]+)[:：]\s*(.+)$/))
-        .filter(Boolean).map(match => [match[1].trim(), match[2].trim()]);
+    const status = [];
+    for (const rawLine of statusText.split('\n')) {
+        const line = rawLine.trim().replace(/^(?:[-*•]|#+)\s+/, '').replace(/\*\*/g, '');
+        if (!line) continue;
+        const field = line.match(/^([^:：]+)[:：]\s*(.*)$/);
+        if (field) status.push([field[1].trim(), field[2].trim()]);
+        else if (status.length) status.at(-1)[1] += '\n' + line;
+        else status.push(['場景補充', line]);
+    }
     return {
         narrative,
         status: status.map(([label, value]) => [label === '地点' ? '地點' : label === '时间' ? '時間' : label, value]),
@@ -987,7 +1091,7 @@ function makeElement(tag, className, text) {
 
 function renderTurn(turn, parsed, number) {
     const chapter = makeElement('article', 'story-turn');
-    const title = number === 1 && !turn.action && !game.summary ? '開場' : '第 ' + number + ' 回合';
+    const title = number === 1 && !turn.action ? '開場' : '第 ' + number + ' 回合';
     chapter.append(makeElement('h2', 'turn-title', title));
     if (turn.action) chapter.append(makeElement('p', 'player-action', turn.action));
     for (const paragraph of parsed.narrative.split('\n')) {
@@ -996,18 +1100,22 @@ function renderTurn(turn, parsed, number) {
     $('story-inner-wrapper').append(chapter);
 
     if (parsed.continuity) game.continuity = parsed.continuity;
-    if (parsed.status.length) {
-        // 若新回合漏填地點或時間，沿用最近的場景錨點。
+    if (!Array.isArray(turn.sceneStatus)) {
         const anchors = game.status.filter(([label]) => label === '地點' || label === '時間');
-        game.status = [...new Map([...anchors, ...parsed.status])];
+        turn.sceneStatus = parsed.status.length
+            ? [...anchors.filter(([label]) => !parsed.status.some(([field]) => field === label)), ...parsed.status]
+            : [];
+    }
+    if (turn.sceneStatus.length) {
+        game.status = turn.sceneStatus;
         const wrapper = $('status-card-wrapper');
         const previous = wrapper.firstElementChild;
-        if (previous.tagName === 'DETAILS') previous.open = false;
-        else previous.remove();
+        if (previous?.tagName === 'DETAILS') previous.open = false;
+        else previous?.remove();
         const card = makeElement('details', 'status-card');
         card.open = true;
-        card.append(makeElement('summary', '', sceneTitle(title, game.status)));
-        for (const [label, value] of parsed.status) {
+        card.append(makeElement('summary', '', sceneTitle(title, turn.sceneStatus)));
+        for (const [label, value] of turn.sceneStatus) {
             const row = makeElement('div', 'status-item');
             row.append(makeElement('span', 'label', label),
                 makeElement('span', label.includes('心聲') ? 'status-heart' : '', value));
@@ -1060,8 +1168,8 @@ function gameContext(request) {
         '以下是劇情資料，延續已成立的設定和事實。',
         game.profile
     ];
-    if (game.summary) sections.push('【長期記憶】\n' + game.summary);
     if (game.continuity) sections.push('【人物與事件紀錄】\n' + game.continuity);
+    if (game.summary) sections.push('【長期記憶】\n' + game.summary);
     if (game.status.length) {
         sections.push('【最後已知場景狀態】\n' + game.status.map(([label, value]) => label + '：' + value).join('\n'));
     }
@@ -1081,8 +1189,8 @@ function gameContext(request) {
     return { instruction: sections.join('\n\n'), messages };
 }
 
-async function requestModel(messages, instruction, controller) {
-    const { type, model, key } = apiConfig;
+async function requestModel(messages, instruction, controller, config = apiConfig) {
+    const { type, model, key } = config;
     const isGemini = type === 'gemini';
     const headers = { 'Content-Type': 'application/json' };
     const systemMessage = { role: 'system', content: instruction };
@@ -1109,7 +1217,7 @@ async function requestModel(messages, instruction, controller) {
         });
         if (!response.ok) {
             const messagesByStatus = {
-                400: 'AI 服務拒絕了這筆請求。請確認模型與 API 設定。',
+                400: 'AI 服務拒絕了這筆請求。請確認模型名稱、API Key 與專案設定。',
                 401: 'AI 服務無法驗證密鑰。請檢查 API 設定。',
                 403: '密鑰或專案沒有使用此模型的權限。',
                 404: '找不到指定模型。請在 API 設定更新模型名稱。',
@@ -1199,6 +1307,7 @@ async function compressMemory() {
             return [
                 '第 ' + (game.summarizedTurns + index + 1) + ' 回合',
                 turn.action ? '玩家行動：' + turn.action : '',
+                (turn.sceneStatus || []).map(([label, value]) => label + '：' + value).join('\n'),
                 narrative
             ].filter(Boolean).join('\n');
         }).join('\n\n');
@@ -1217,7 +1326,8 @@ async function compressMemory() {
         }
         game.summary = summary;
         game.summarizedTurns = end;
-        showFeedback('記憶已精煉。可繼續遊玩或儲存進度。');
+        renderLegacyRecap();
+        showFeedback('記憶已精煉。可編輯摘要或儲存進度。');
     } catch (error) {
         if (activeRequest === controller) showFeedback('精煉未完成。' + requestError(error), { settings: true });
     } finally {
@@ -1242,8 +1352,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     $('api-type').addEventListener('change', event => {
         $('api-model').value = DEFAULT_MODELS[event.target.value];
+        if (event.target.value === apiConfig.type) $('api-model').value = apiConfig.model;
         $('api-key').value = event.target.value === apiConfig.type ? apiConfig.key : '';
+        renderModelPresets();
     });
+    $('api-model-preset').addEventListener('change', event => {
+        if (event.target.value) $('api-model').value = event.target.value;
+        else $('api-model').focus();
+    });
+    $('api-model').addEventListener('input', renderModelPresets);
     handleGender2Change();
 });
 </script>
