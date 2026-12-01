@@ -482,6 +482,8 @@
             outline-offset: 2px;
         }
         #memory-dialog[open] { display: flex; flex-direction: column; }
+        #api-modal .modal-content > h2,
+        #memory-dialog > #memory-label { flex: 0 0 auto; }
     </style>
 </head>
 <body>
@@ -528,8 +530,8 @@
     <div id="api-modal" class="modal-overlay">
         <div class="modal-content ornate-box">
             <button type="button" class="close-btn" aria-label="關閉視窗" onclick="closeApiModal()">×</button>
-            <div class="modal-body" tabindex="0" role="region" aria-label="神經網路設定內容">
             <h2 style="border:none; margin-top:0;">神經網路設定</h2>
+            <div class="modal-body" tabindex="0" role="region" aria-label="神經網路設定內容">
             <div class="form-group">
                 <label for="api-type">AI 服務</label>
                 <select id="api-type">
@@ -559,8 +561,8 @@
     <dialog id="memory-dialog" class="ornate-box" aria-labelledby="memory-label">
         <button type="button" class="close-btn" aria-label="關閉記憶編輯"
         onclick="this.closest('dialog').close()">×</button>
+        <h2 id="memory-label">編輯長期記憶</h2>
         <form id="memory-form" onsubmit="applyMemoryEdit(event)">
-            <h2 id="memory-label">編輯長期記憶</h2>
             <label for="memory-text">精煉摘要</label>
             <textarea id="memory-text" rows="10"></textarea>
             <p class="api-hint" id="memory-range"></p>
@@ -863,9 +865,9 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 玩家只控制自己。把玩家寫出的動作視為嘗試，呈現當下看得見的後果。不要代替玩家決定下一步、說未提供的話或宣布其內心。玩家可以拒絕、離開、追問、改變主意。
 讓熟悉的 NPC 用原本的名字回來。維持角色各自的目標、語氣、知情範圍與界線。他們會主動做事、彼此說話、打斷、誤解或改口。對話要回應剛發生的事，停頓與動作放在有意義的地方。避免讓所有人都繞著玩家轉。
 延續最近的場景、關係、承諾、線索和未解事件。用玩家的選擇推動至少一個具體變化。時間依行動合理前進。信息素可影響氛圍和角色感受，但角色保有自主選擇。親密橋段只涉及自願的成年人，使用含蓄敘事。
-正文約 800-1000 字，重要轉折可適度延長。避免反覆使用相同感官描述。四個選項應當下可做，且有不同目的或代價。不要替玩家預告結果。
+正文約 900-1200 字，重要轉折可適度延長。避免反覆使用相同感官描述。四個選項應當下可做，且有不同目的或代價。不要替玩家預告結果。
 只輸出以下區塊。每個狀態欄位各佔一行。
-四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0 / 總分(不用單位)。初始值為 50，最高 100。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
+四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0 / 總分(不要單位)。初始值為 0，最高 100。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
 關係流轉描述彼此目前的相處方式，以及這回合是否有自然的轉折。心聲用該 NPC 的語氣寫一至兩句，保持其知情範圍，避免變成玩家角色的想法，依據目前劇情隨機生成。
 
 <Status_Bar>
@@ -875,8 +877,8 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 關係進展：本回合可觀察的變化
 眼前局勢：下一步要面對的事
 
-信任值：主要NPC完整姓名｜本回合變動量 / 總分(不用單位)
-佔有慾：主要NPC完整姓名｜本回合變動量 / 總分(不用單位)
+信任值：主要NPC完整姓名｜本回合變動量 / 總分(不要單位)
+佔有慾：主要NPC完整姓名｜本回合變動量 / 總分(不要單位)
 關係流轉：主要NPC完整姓名｜當前關係與本回合轉折
 他的心聲：主要NPC完整姓名｜角色內心的一至兩句話
 
