@@ -840,7 +840,9 @@ function setupIntroTilt() {
         }
         const elapsed = previousTime === undefined ? 16.7 : time - previousTime;
         previousTime = time;
-        view += (target - view) * (1 - Math.exp(-elapsed / 100));
+        const maxStep = Math.min(elapsed, 32) * 0.00035;
+        const step = (target - view) * (1 - Math.exp(-elapsed / 420));
+        view += Math.max(-maxStep, Math.min(maxStep, step));
         if (Math.abs(target - view) < 0.004) {
             view = target;
             previousTime = undefined;
