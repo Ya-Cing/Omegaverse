@@ -328,6 +328,113 @@
             *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
             .star { opacity: .6; animation: none !important; }
         }
+            :root {
+            --scroll-thumb: #a88656;
+            --scroll-hover: #efc98c;
+            --scroll-track: #131c29;
+            --save-surface: #222e40;
+            --save-border: #806b51;
+            --close-surface: #293549;
+        }
+        body.light-mode {
+            --scroll-thumb: #9a7248;
+            --scroll-hover: #704b2d;
+            --scroll-track: #f6ebdc;
+            --save-surface: #fbf2e6;
+            --save-border: #b09676;
+            --close-surface: #f5e5d1;
+        }
+
+        #save-list, .modal-content, .content-area, #story-container,
+        #status-view, #action-deck, #memory-dialog, textarea {
+            scrollbar-width: thin;
+            scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+        }
+        @supports selector(::-webkit-scrollbar) {
+            :is(#save-list, .modal-content, .content-area, #story-container,
+                #status-view, #action-deck, #memory-dialog, textarea) {
+                scrollbar-width: auto;
+                scrollbar-color: auto;
+            }
+            :is(#save-list, .modal-content, .content-area, #story-container,
+                #status-view, #action-deck, #memory-dialog, textarea)::-webkit-scrollbar {
+                width: 10px; height: 10px;
+            }
+            :is(#save-list, .modal-content, .content-area, #story-container,
+                #status-view, #action-deck, #memory-dialog, textarea)::-webkit-scrollbar-button {
+                display: none; width: 0; height: 0;
+            }
+            :is(#save-list, .modal-content, .content-area, #story-container,
+                #status-view, #action-deck, #memory-dialog, textarea)::-webkit-scrollbar-track {
+                background: var(--scroll-track); border-radius: 10px;
+            }
+            :is(#save-list, .modal-content, .content-area, #story-container,
+                #status-view, #action-deck, #memory-dialog, textarea)::-webkit-scrollbar-thumb {
+                background: var(--scroll-thumb); border: 2px solid var(--scroll-track); border-radius: 10px;
+            }
+            :is(#save-list, .modal-content, .content-area, #story-container,
+                #status-view, #action-deck, #memory-dialog, textarea)::-webkit-scrollbar-thumb:hover {
+                background: var(--scroll-hover);
+            }
+        }
+
+        #load-modal .modal-content {
+            display: flex; flex-direction: column;
+            max-height: calc(100dvh - 40px);
+            overflow: hidden;
+            padding-block: clamp(14px, 4dvh, 34px);
+        }
+        #load-modal h2 {
+            flex: none; margin: 0; padding: 0 48px 12px 0;
+            border: 0; line-height: 1.35; color: var(--gold-accent);
+        }
+        #save-list {
+            min-height: 0; overflow: auto; flex: 1;
+            overscroll-behavior: contain; padding: 3px 8px 3px 0;
+        }
+        #save-list .save-item {
+            background: var(--save-surface); border-color: var(--save-border);
+            border-radius: 10px; padding: clamp(12px, 3vw, 20px);
+            flex-wrap: wrap;
+        }
+        #save-list .save-item:last-child { margin-bottom: 0; }
+        .close-btn {
+            top: 10px; right: 12px;
+            display: grid; place-items: center;
+            width: 38px; height: 38px; padding: 0;
+            border: 1px solid var(--save-border); border-radius: 50%;
+            background: var(--close-surface); color: var(--gold-accent);
+            font: 24px/1 system-ui, sans-serif;
+        }
+        .close-btn:hover { color: var(--text-primary); border-color: var(--gold-accent); }
+        @media (forced-colors: active) {
+            * { scrollbar-color: auto !important; }
+            .close-btn { border-color: ButtonText; }
+        }
+            #lobby-screen {
+            background: #18212f url("./lobby-library.png") center 52% / cover no-repeat;
+            isolation: isolate;
+        }
+        #lobby-screen::before {
+            content: ""; position: absolute; inset: 0; z-index: -1;
+            pointer-events: none;
+            background: linear-gradient(180deg, #0c1423bf, #0c14235c 48%, #0c142393);
+        }
+        .light-mode #lobby-screen { background-color: #e9deca; }
+        .light-mode #lobby-screen::before {
+            background: linear-gradient(180deg, #f8eedb99, #f8eedb16 52%, #f8eedb58);
+        }
+        #lobby-screen .nav-bar { gap: 12px; }
+        #lobby-screen .nav-bar .action-text-btn {
+            background: var(--surface-color);
+            color: var(--text-primary);
+            border: 1px solid var(--save-border);
+            border-radius: 24px;
+            padding: 5px 14px;
+        }
+        #lobby-screen .nav-bar .action-text-btn:hover { color: var(--gold-accent); }
+        #lobby-screen .content-area { padding-top: 76px; }
+        #lobby-screen .ornate-box { flex-shrink: 0; margin-block: auto; }
     </style>
 </head>
 <body>
@@ -358,7 +465,7 @@
                 <button class="action-text-btn bgm-toggle-btn" onclick="toggleBGM()">🎵 音樂：OFF</button>
             </div>
         </div>
-        <div class="content-area" style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+        <div class="content-area" style="display: flex; flex-direction: column; align-items: center;">
             <div class="ornate-box">
                 <h1>迴聲共鳴</h1>
                 <div class="subtitle">ABO Cinematic Engine</div>
@@ -372,7 +479,7 @@
     <!-- API 設定視窗 -->
     <div id="api-modal" class="modal-overlay">
         <div class="modal-content ornate-box">
-            <button class="close-btn" onclick="closeApiModal()">×</button>
+            <button type="button" class="close-btn" aria-label="關閉視窗" onclick="closeApiModal()">×</button>
             <h2 style="border:none; margin-top:0;">神經網路設定</h2>
             <div class="form-group">
                 <label for="api-type">AI 服務</label>
@@ -415,10 +522,10 @@
 
     <!-- 讀取存檔視窗 -->
     <div id="load-modal" class="modal-overlay">
-        <div class="modal-content ornate-box" style="max-height: 80vh; display:flex; flex-direction:column;">
-            <button class="close-btn" onclick="closeLoadModal()">×</button>
-            <h2 style="border:none; margin-top:0;">存檔記憶區 (Saves)</h2>
-            <div id="save-list" style="overflow-y:auto; flex:1; margin-top: 10px;">
+        <div class="modal-content ornate-box">
+            <button type="button" class="close-btn" aria-label="關閉視窗" onclick="closeLoadModal()">×</button>
+            <h2 id="save-list-heading">存檔記憶區 (Saves)</h2>
+            <div id="save-list" role="region" aria-labelledby="save-list-heading" tabindex="0">
                 <!-- 存檔清單生成區 -->
             </div>
         </div>
