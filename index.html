@@ -116,6 +116,40 @@
         .light-mode .intro-text { color: #372520; background: #fff7e7; border-color: #89694f; }
         .light-mode .intro-text:hover, .light-mode .intro-text:focus-visible { background: #f0dfc5; }
         .intro-text:focus-visible { outline-color: currentColor; outline-offset: 4px; }
+        @media (pointer: coarse) {
+            #intro-screen {
+                touch-action: pan-y pinch-zoom;
+                perspective: 850px;
+            }
+            #intro-screen::before, .light-mode #intro-screen::before {
+                background-position: var(--intro-pan, 50%) center;
+                animation: none;
+                transform: scale(1.055) rotateY(var(--intro-far-angle, 0deg));
+            }
+            #intro-screen::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                pointer-events: none;
+                background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20104%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22gold%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23ffedba%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23e1b66a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a77531%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M6%2097C10%2054%2034%2021%20119%2011%22%20fill%3D%22none%22%20stroke%3D%22%23ae7834%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M18%2062C1%2048%205%2029%2024%2017C30%2036%2030%2049%2018%2062Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M18%2062Q17%2038%2024%2020%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M31%2047C48%2035%2064%2044%2076%2061C56%2065%2039%2057%2031%2047Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M31%2047Q52%2046%2072%2059%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M48%2034C37%2018%2051%206%2064%202C69%2017%2058%2028%2048%2034Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M48%2034Q53%2017%2063%204%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M68%2023C83%2017%20102%2026%20111%2043C91%2043%2077%2035%2068%2023Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M68%2023Q91%2027%20108%2041%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M93%2016C103%203%20118%205%20126%209C116%2023%20102%2023%2093%2016Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M93%2016Q109%2012%20123%209%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3C%2Fsvg%3E"), url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20104%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22gold%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23ffedba%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23e1b66a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a77531%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M6%2097C10%2054%2034%2021%20119%2011%22%20fill%3D%22none%22%20stroke%3D%22%23ae7834%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M18%2062C1%2048%205%2029%2024%2017C30%2036%2030%2049%2018%2062Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M18%2062Q17%2038%2024%2020%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M31%2047C48%2035%2064%2044%2076%2061C56%2065%2039%2057%2031%2047Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M31%2047Q52%2046%2072%2059%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M48%2034C37%2018%2051%206%2064%202C69%2017%2058%2028%2048%2034Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M48%2034Q53%2017%2063%204%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M68%2023C83%2017%20102%2026%20111%2043C91%2043%2077%2035%2068%2023Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M68%2023Q91%2027%20108%2041%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M93%2016C103%203%20118%205%20126%209C116%2023%20102%2023%2093%2016Z%22%20fill%3D%22url(%23gold)%22%20stroke%3D%22%23a77531%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M93%2016Q109%2012%20123%209%22%20fill%3D%22none%22%20stroke%3D%22%23855c28%22%20stroke-width%3D%22.85%22%2F%3E%3C%2Fsvg%3E");
+                background-repeat: no-repeat;
+                background-size: clamp(125px, 41vw, 220px) auto;
+                background-position: left -48px bottom -36px, right -62px bottom 8vh;
+                filter: brightness(.23) saturate(.65) blur(1.5px);
+                opacity: .73;
+                transform: translate3d(var(--intro-near-offset, 0px), 0, 105px)
+                    rotateY(var(--intro-near-angle, 0deg));
+            }
+            @media (prefers-reduced-motion: reduce) {
+                #intro-screen::before, .light-mode #intro-screen::before { transform: none; }
+                #intro-screen::after { transform: none; }
+            }
+            .light-mode #intro-screen::after {
+                filter: brightness(.62) saturate(.75) blur(1.5px);
+                opacity: .58;
+            }
+        }
         .story-draft { white-space: pre-wrap; }
         @media (prefers-reduced-motion: reduce) { #intro-screen::before { animation: none; } }
 
@@ -789,6 +823,85 @@ function resolveWorldChoice(value, options) {
     return value === '隨機生成' ? options[Math.floor(Math.random() * options.length)] : value;
 }
 
+function setupIntroPan() {
+    const screen = $('intro-screen');
+    const mobile = matchMedia('(pointer: coarse)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const orientation = window.DeviceOrientationEvent;
+    let position = 50;
+    let neutralTilt;
+    let centerPosition;
+    let lastAngle;
+    let drag;
+
+    function panTo(value) {
+        position = Math.max(0, Math.min(100, value));
+        screen.style.setProperty('--intro-pan', position + '%');
+        const view = (position - 50) / 50;
+        screen.style.setProperty('--intro-near-offset', -view * 44 + 'px');
+        screen.style.setProperty('--intro-far-angle', -view * 3 + 'deg');
+        screen.style.setProperty('--intro-near-angle', -view * 12 + 'deg');
+    }
+
+    function handleTilt(event) {
+        if (!mobile.matches || reducedMotion.matches || drag || !screen.classList.contains('active')) return;
+        const angle = window.screen.orientation?.angle ?? window.orientation ?? 0;
+        const landscape = angle === 90 || angle === 270 || angle === -90;
+        const reading = landscape ? event.beta : event.gamma;
+        if (!Number.isFinite(reading)) return;
+        const tilt = angle === 270 || angle === -90 || angle === 180 ? -reading : reading;
+        if (neutralTilt === undefined || lastAngle !== angle) {
+            neutralTilt = tilt;
+            centerPosition = position;
+            lastAngle = angle;
+        }
+        const target = Math.max(0, Math.min(100, centerPosition + (tilt - neutralTilt) * 2.5));
+        panTo(Math.abs(target - position) < 0.5 ? target : position + (target - position) * 0.22);
+    }
+
+    function canUseTilt() {
+        return mobile.matches && !reducedMotion.matches && window.isSecureContext
+            && screen.classList.contains('active');
+    }
+
+    if (typeof orientation?.requestPermission === 'function') {
+        async function requestTiltOnTouch(event) {
+            if (event.pointerType !== 'touch' || !event.isPrimary || !canUseTilt()
+                || event.target.closest('[onclick="enterLobby()"]')) return;
+            screen.removeEventListener('pointerup', requestTiltOnTouch);
+            try {
+                if (await orientation.requestPermission() === 'granted' && canUseTilt()) {
+                    window.addEventListener('deviceorientation', handleTilt);
+                }
+            } catch { /* 手指拖曳仍可使用 */ }
+        }
+        screen.addEventListener('pointerup', requestTiltOnTouch);
+    } else if (orientation && window.isSecureContext) {
+        window.addEventListener('deviceorientation', handleTilt);
+    }
+
+    screen.addEventListener('pointerdown', event => {
+        if (!mobile.matches || event.pointerType !== 'touch' || !event.isPrimary
+            || event.target.closest('button')) return;
+        drag = { id: event.pointerId, x: event.clientX, position };
+    });
+    screen.addEventListener('pointermove', event => {
+        if (drag?.id !== event.pointerId) return;
+        panTo(drag.position - (event.clientX - drag.x) * 150 / screen.clientWidth);
+    });
+    function endDrag(event) {
+        if (drag?.id !== event.pointerId) return;
+        drag = undefined;
+        neutralTilt = undefined;
+    }
+    screen.addEventListener('pointerup', endDrag);
+    screen.addEventListener('pointercancel', endDrag);
+    document.addEventListener('visibilitychange', () => { neutralTilt = undefined; });
+    screen.querySelector('[onclick="enterLobby()"]').addEventListener('click', () => {
+        window.removeEventListener('deviceorientation', handleTilt);
+    });
+}
+
 function enterLobby() { 
     switchScreen('lobby-screen'); 
 }
@@ -865,9 +978,9 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 玩家只控制自己。把玩家寫出的動作視為嘗試，呈現當下看得見的後果。不要代替玩家決定下一步、說未提供的話或宣布其內心。玩家可以拒絕、離開、追問、改變主意。
 讓熟悉的 NPC 用原本的名字回來。維持角色各自的目標、語氣、知情範圍與界線。他們會主動做事、彼此說話、打斷、誤解或改口。對話要回應剛發生的事，停頓與動作放在有意義的地方。避免讓所有人都繞著玩家轉。
 延續最近的場景、關係、承諾、線索和未解事件。用玩家的選擇推動至少一個具體變化。時間依行動合理前進。信息素可影響氛圍和角色感受，但角色保有自主選擇。親密橋段只涉及自願的成年人，使用含蓄敘事。
-正文約 900-1200 字，重要轉折可適度延長。避免反覆使用相同感官描述。四個選項應當下可做，且有不同目的或代價。不要替玩家預告結果。
+正文約 800-1000 字，重要轉折可適度延長。避免反覆使用相同感官描述。四個選項應當下可做，且有不同目的或代價。不要替玩家預告結果。
 只輸出以下區塊。每個狀態欄位各佔一行。
-四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0 / 總分(不要單位)。初始值為 0，最高 100。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
+四個關係欄位聚焦本回合與玩家互動最重要的一位 NPC。使用既有的完整姓名，避免使用代名詞或暱稱作為數值識別。信任值和佔有慾分開判斷：有具體事件才增減，每項每回合填 +3、+4、+5、-3、-4、-5 或 0 / 總分。初始值為 50，最高 100。若沒有適合的 NPC，兩項數值填「—」，關係流轉及他的心聲也填「—」。
 關係流轉描述彼此目前的相處方式，以及這回合是否有自然的轉折。心聲用該 NPC 的語氣寫一至兩句，保持其知情範圍，避免變成玩家角色的想法，依據目前劇情隨機生成。
 
 <Status_Bar>
@@ -877,8 +990,8 @@ const SYSTEM_PROMPT = `你是《迴聲共鳴》的主持人，以自然的臺灣
 關係進展：本回合可觀察的變化
 眼前局勢：下一步要面對的事
 
-信任值：主要NPC完整姓名｜本回合變動量 / 總分(不要單位)
-佔有慾：主要NPC完整姓名｜本回合變動量 / 總分(不要單位)
+信任值：主要NPC完整姓名｜本回合變動量 / 總分
+佔有慾：主要NPC完整姓名｜本回合變動量 / 總分
 關係流轉：主要NPC完整姓名｜當前關係與本回合轉折
 他的心聲：主要NPC完整姓名｜角色內心的一至兩句話
 
@@ -1602,6 +1715,7 @@ async function compressMemory() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    setupIntroPan();
     try {
         if (localStorage.getItem('aboTheme') === 'light') toggleTheme();
     } catch { /* 使用預設主題 */ }
