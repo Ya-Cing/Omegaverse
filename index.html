@@ -101,6 +101,10 @@
             background: var(--intro-shading), var(--intro-town-art) center / cover no-repeat;
         }
         .intro-town-layer { display: none; }
+        .intro-town-canvas {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
         @keyframes cover-drift { from { transform: scale(1); } to { transform: scale(1.07); } }
         .intro-cover { padding: 24px; color: #f7e7ce; text-shadow: 0 3px 24px #050912; }
         .intro-cover h1 { font-size: clamp(38px, 9vw, 80px); letter-spacing: .19em; line-height: 1.25; margin-bottom: 28px; color: inherit; }
@@ -146,23 +150,6 @@
             }
             .intro-town-base, .intro-town-layer {
                 background: var(--intro-shading), var(--intro-town-art) center / 100% 100% no-repeat;
-            }
-            .intro-town-base {
-                --town-travel: 0px;
-            }
-            .intro-town-base, .intro-town-layer {
-                transform: translate3d(calc(var(--intro-view, 0) *
-                    (min(0px, 50cqw - 75cqh) / 1.08 + var(--town-travel))), 0, 0);
-                will-change: transform;
-                backface-visibility: hidden;
-            }
-            .intro-town-layer {
-                display: block;
-                position: absolute;
-                inset: 0;
-                mask-image: var(--town-mask);
-                mask-size: 100% 100%;
-                mask-mode: alpha;
             }
             /* 各層遮罩依夜景原圖的建物與石橋輪廓定位。 */
             .intro-town-far {
@@ -577,6 +564,7 @@
                 <div class="intro-town-layer intro-town-bridge"></div>
                 <div class="intro-town-layer intro-town-near"></div>
             </div>
+            <canvas class="intro-town-canvas" hidden></canvas>
         </div>
         <div class="intro-cover">
             <h1>迴聲共鳴</h1>
@@ -894,12 +882,121 @@ function resolveWorldChoice(value, options) {
     return value === '隨機生成' ? options[Math.floor(Math.random() * options.length)] : value;
 }
 
+function setupIntroCanvas(screen, touchLayout) {
+    const canvas = screen.querySelector('.intro-town-canvas');
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) return () => {};
+
+    const theme = document.documentElement;
+    const layers = Array.from(screen.querySelectorAll('.intro-town-layer'));
+    const cache = new Map();
+    let scene;
+    let revision = 0;
+    let currentView = 0;
+
+    function loadImage(cssUrl) {
+        const image = new Image();
+        image.src = cssUrl.slice(5, -2);
+        return image.decode().then(() => image);
+    }
+
+    async function prepareScene(art, masks, light) {
+        const [base, ...images] = await Promise.all([art, ...masks].map(loadImage));
+        const shaded = document.createElement('canvas');
+        function setSize(surface) {
+            surface.width = base.naturalWidth;
+            surface.height = base.naturalHeight;
+            return surface.getContext('2d');
+        }
+        const baseContext = setSize(shaded);
+        baseContext.drawImage(base, 0, 0);
+        const gradient = baseContext.createLinearGradient(0, 0, 0, shaded.height);
+        gradient.addColorStop(0, light ? '#fff2d800' : '#16243b08');
+        gradient.addColorStop(light ? .55 : .45, light ? '#fff0d808' : '#16243b14');
+        gradient.addColorStop(1, light ? '#ffedda26' : '#16243b56');
+        baseContext.fillStyle = gradient;
+        baseContext.fillRect(0, 0, shaded.width, shaded.height);
+
+        const overlays = images.map(mask => {
+            const layer = document.createElement('canvas');
+            const ctx = setSize(layer);
+            ctx.drawImage(shaded, 0, 0);
+            ctx.globalCompositeOperation = 'destination-in';
+            ctx.drawImage(mask, 0, 0, layer.width, layer.height);
+            return layer;
+        });
+        return [shaded, ...overlays];
+    }
+
+    function draw(view) {
+        currentView = view;
+        if (!scene || !touchLayout.matches) return;
+        const width = canvas.width;
+        const height = canvas.height;
+        const [base, ...overlays] = scene;
+        const scale = Math.max(width / base.width, height / base.height) * 1.08;
+        const drawWidth = base.width * scale;
+        const drawHeight = base.height * scale;
+        const extraWidth = Math.max(0, (drawWidth - width) / 2);
+        const left = Math.max(-2 * extraWidth, Math.min(0, -extraWidth * (1 + view)));
+        const top = (height - drawHeight) / 2;
+        context.drawImage(base, left, top, drawWidth, drawHeight);
+        const ratio = width / screen.clientWidth;
+        overlays.forEach((layer, index) => {
+            context.drawImage(layer, left - view * [7, 15, 26][index] * ratio, top, drawWidth, drawHeight);
+        });
+        canvas.hidden = false;
+    }
+
+    function resize() {
+        const width = screen.clientWidth;
+        const height = screen.clientHeight;
+        if (!width || !height || !scene || !touchLayout.matches) return;
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+        const nextWidth = Math.round(width * ratio);
+        const nextHeight = Math.round(height * ratio);
+        if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
+            canvas.width = nextWidth;
+            canvas.height = nextHeight;
+        }
+        draw(currentView);
+    }
+
+    async function updateTheme() {
+        const request = ++revision;
+        if (!touchLayout.matches) {
+            canvas.hidden = true;
+            return;
+        }
+        const light = theme.classList.contains('light-mode');
+        if (!cache.has(light)) {
+            const art = getComputedStyle(screen).getPropertyValue('--intro-town-art').trim();
+            const masks = layers.map(el => getComputedStyle(el).getPropertyValue('--town-mask').trim());
+            cache.set(light, prepareScene(art, masks, light));
+        }
+        try {
+            const nextScene = await cache.get(light);
+            if (request !== revision) return;
+            scene = nextScene;
+            resize();
+        } catch {
+            cache.delete(light);
+            if (request === revision) canvas.hidden = true;
+        }
+    }
+
+    new ResizeObserver(resize).observe(screen);
+    new MutationObserver(updateTheme).observe(theme, { attributes: true, attributeFilter: ['class'] });
+    touchLayout.addEventListener('change', updateTheme);
+    updateTheme();
+    return draw;
+}
+
 function setupIntroTilt() {
     const screen = $('intro-screen');
-    const orientation = window.DeviceOrientationEvent;
-    if (!window.isSecureContext || !orientation) return;
-
     const touchLayout = matchMedia('(any-pointer: coarse)');
+    const draw = setupIntroCanvas(screen, touchLayout);
+    if (!window.isSecureContext || !window.DeviceOrientationEvent) return;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let neutralTilt;
     let previousAngle;
@@ -928,7 +1025,7 @@ function setupIntroTilt() {
         } else {
             frame = requestAnimationFrame(renderTilt);
         }
-        screen.style.setProperty('--intro-view', view);
+        draw(view);
     }
 
     function resetView() {
@@ -937,7 +1034,7 @@ function setupIntroTilt() {
         previousTime = undefined;
         neutralTilt = undefined;
         target = view = 0;
-        screen.style.setProperty('--intro-view', '0');
+        draw(0);
     }
 
     function followTilt(event) {
